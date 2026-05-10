@@ -1,0 +1,2816 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DB5500">
+<meta name="theme-color" content="#02030a">
+<title>DB5500 英単語学習</title>
+<style>
+/* ===== Reset & Base ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+:root{
+  --bg-0:#0a0418;
+  --bg-1:#15082e;
+  --violet:#a855f7;
+  --violet-2:#8b5cf6;
+  --violet-3:#7c3aed;
+  --indigo:#6366f1;
+  --blue:#3b82f6;
+  --cyan:#06d4f5;
+  --pink:#f472b6;
+  --magenta:#e879f9;
+  --hot-pink:#ec4899;
+  --lime:#a3e635;
+  --rose:#fb7185;
+  --text:#fef7ff;
+  --text-dim:#d8b4fe;
+  --text-faint:#9d6dd9;
+}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  background:var(--bg-0);color:var(--text);line-height:1.55;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  min-height:100vh;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 15% 0%,rgba(232,121,249,.4),transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 20%,rgba(6,212,245,.32),transparent 60%),
+    radial-gradient(ellipse 70% 40% at 50% 50%,rgba(168,85,247,.25),transparent 70%),
+    radial-gradient(ellipse 60% 40% at 10% 100%,rgba(244,114,182,.3),transparent 70%),
+    radial-gradient(ellipse 70% 40% at 100% 100%,rgba(99,102,241,.3),transparent 70%),
+    linear-gradient(180deg,#1a0530 0%,#2a0846 30%,#0f0524 70%,#08031a 100%);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  user-select:none;-webkit-user-select:none;
+  position:relative;
+}
+/* Animated grid + scanlines for cyber vibe */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(168,85,247,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(6,212,245,.06) 1px,transparent 1px);
+  background-size:40px 40px;
+  mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 90%);
+  -webkit-mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 90%);
+}
+/* Floating glow orbs */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(circle 200px at 20% 30%,rgba(232,121,249,.15),transparent),
+    radial-gradient(circle 250px at 80% 70%,rgba(6,212,245,.12),transparent);
+  animation:floatGlow 18s ease-in-out infinite alternate;
+}
+@keyframes floatGlow{
+  0%{transform:translate(0,0)}
+  50%{transform:translate(20px,-30px)}
+  100%{transform:translate(-15px,20px)}
+}
+input,textarea{user-select:text;-webkit-user-select:text}
+
+/* ===== Layout ===== */
+.app{max-width:560px;margin:0 auto;padding:14px 14px 110px;min-height:100vh;position:relative;z-index:1}
+.header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 4px 16px;
+  margin-bottom:18px;
+  position:relative;
+}
+.header::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--magenta),var(--cyan),var(--magenta),transparent);
+  box-shadow:0 0 8px rgba(232,121,249,.5);
+}
+.brand{
+  font-family:"SF Mono","Menlo","Courier New",monospace;font-size:19px;letter-spacing:.18em;
+  background:linear-gradient(135deg,#f0abfc 0%,#67e8f9 50%,#a3e635 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  font-weight:800;
+  filter:drop-shadow(0 0 12px rgba(232,121,249,.7));
+}
+.brand small{
+  display:block;font-size:9px;letter-spacing:.3em;color:var(--text-faint);margin-top:2px;font-weight:500;
+  -webkit-text-fill-color:var(--text-faint);
+}
+.timer-pill{
+  font-family:"SF Mono","Menlo","Courier New",monospace;font-size:13px;font-weight:700;
+  background:linear-gradient(135deg,rgba(232,121,249,.35),rgba(6,212,245,.3));
+  border:1px solid rgba(232,121,249,.6);
+  padding:7px 14px;border-radius:20px;color:#fef7ff;
+  box-shadow:
+    0 0 20px rgba(232,121,249,.4),
+    inset 0 0 10px rgba(232,121,249,.15),
+    0 1px 0 rgba(255,255,255,.15) inset;
+}
+
+/* ===== Tabs (bottom nav) ===== */
+.tabs{
+  position:fixed;bottom:0;left:0;right:0;
+  background:rgba(15,5,40,.78);backdrop-filter:blur(24px) saturate(200%);-webkit-backdrop-filter:blur(24px) saturate(200%);
+  border-top:1px solid rgba(232,121,249,.4);
+  display:flex;justify-content:space-around;
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  z-index:100;
+  box-shadow:
+    0 -8px 40px rgba(232,121,249,.25),
+    0 -1px 0 rgba(232,121,249,.3) inset;
+}
+.tab{
+  flex:1;background:none;border:none;color:var(--text-faint);
+  padding:10px 4px 8px;font-size:10px;letter-spacing:.05em;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  cursor:pointer;transition:color .2s;
+  font-family:inherit;position:relative;font-weight:600;
+}
+.tab .ic{font-size:22px;line-height:1;transition:transform .25s,filter .25s}
+.tab.active{color:#fef7ff}
+.tab.active .ic{
+  filter:drop-shadow(0 0 10px rgba(232,121,249,.9)) drop-shadow(0 0 20px rgba(6,212,245,.5));
+  transform:translateY(-3px) scale(1.1);
+}
+.tab.active::before{
+  content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:36px;height:3px;border-radius:0 0 4px 4px;
+  background:linear-gradient(90deg,var(--magenta),var(--cyan));
+  box-shadow:0 0 12px rgba(232,121,249,1),0 0 20px rgba(6,212,245,.6);
+}
+
+/* ===== Screens ===== */
+.screen{display:none;animation:fadeIn .3s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== Headings ===== */
+h2{
+  font-size:26px;font-weight:900;margin-bottom:14px;letter-spacing:-.02em;
+  background:linear-gradient(135deg,#fef7ff 20%,#f0abfc 60%,#67e8f9 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  display:flex;align-items:center;gap:12px;
+  filter:drop-shadow(0 0 8px rgba(232,121,249,.4));
+}
+h2::before{
+  content:"";display:inline-block;width:5px;height:26px;
+  background:linear-gradient(180deg,var(--magenta),var(--cyan));
+  border-radius:3px;
+  box-shadow:0 0 16px rgba(232,121,249,.9),0 0 8px rgba(6,212,245,.6);
+  -webkit-text-fill-color:initial;
+}
+h3{font-size:15px;font-weight:700;color:#f0abfc;margin-bottom:10px;letter-spacing:.02em}
+
+/* ===== Cards ===== */
+.card{
+  background:linear-gradient(160deg,rgba(60,20,120,.45),rgba(20,5,50,.65));
+  border:1px solid rgba(232,121,249,.3);
+  border-radius:20px;padding:18px;margin-bottom:14px;
+  box-shadow:
+    0 8px 32px rgba(124,58,237,.2),
+    0 0 24px rgba(232,121,249,.12),
+    inset 0 1px 0 rgba(255,255,255,.08);
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--magenta),var(--cyan),var(--magenta),transparent);
+}
+.card::after{
+  content:"";position:absolute;top:-1px;left:-1px;right:-1px;bottom:-1px;border-radius:inherit;
+  padding:1px;
+  background:linear-gradient(135deg,rgba(232,121,249,.3),transparent 30%,transparent 70%,rgba(6,212,245,.25));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  pointer-events:none;
+}
+
+/* ===== Buttons ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:linear-gradient(135deg,#e879f9 0%,#a855f7 35%,#3b82f6 70%,#06d4f5 100%);
+  background-size:200% 100%;background-position:0% 50%;
+  color:#fff;border:none;border-radius:14px;
+  padding:16px 20px;font-size:16px;font-weight:800;
+  font-family:inherit;cursor:pointer;
+  box-shadow:
+    0 6px 24px rgba(232,121,249,.5),
+    0 0 0 1px rgba(255,255,255,.2) inset,
+    0 1px 0 rgba(255,255,255,.25) inset,
+    0 0 30px rgba(168,85,247,.4);
+  transition:transform .12s,box-shadow .25s,background-position .4s;
+  min-height:52px;width:100%;
+  letter-spacing:.02em;
+  position:relative;overflow:hidden;
+  text-shadow:0 1px 2px rgba(0,0,0,.2);
+}
+.btn::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.25) 0%,transparent 50%);
+  border-radius:inherit;pointer-events:none;
+}
+.btn:active{
+  transform:scale(.97);
+  background-position:100% 50%;
+  box-shadow:0 2px 12px rgba(232,121,249,.6);
+}
+.btn.ghost{
+  background:rgba(40,15,80,.4);color:#f0abfc;
+  border:1px solid rgba(232,121,249,.5);
+  box-shadow:
+    0 0 0 0 transparent,
+    inset 0 0 20px rgba(232,121,249,.18),
+    0 0 16px rgba(232,121,249,.18);
+  text-shadow:0 0 12px rgba(232,121,249,.6);
+}
+.btn.ghost:active{background:rgba(80,30,150,.5)}
+.btn.danger{
+  background:linear-gradient(135deg,#fb7185 0%,#ec4899 50%,#e11d48 100%);
+  box-shadow:0 6px 24px rgba(236,72,153,.55),0 0 0 1px rgba(255,255,255,.2) inset,0 1px 0 rgba(255,255,255,.25) inset,0 0 28px rgba(236,72,153,.4);
+}
+.btn.success{
+  background:linear-gradient(135deg,#a3e635 0%,#06d4f5 50%,#06b6d4 100%);
+  box-shadow:0 6px 24px rgba(6,212,245,.55),0 0 0 1px rgba(255,255,255,.2) inset,0 1px 0 rgba(255,255,255,.25) inset,0 0 28px rgba(163,230,53,.35);
+}
+.btn.small{padding:10px 14px;font-size:14px;min-height:42px;width:auto}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-row.three{grid-template-columns:1fr 1fr 1fr}
+
+/* ===== Inputs ===== */
+.field{margin-bottom:14px}
+.field label{
+  display:block;font-size:11px;color:#f0abfc;margin-bottom:7px;
+  letter-spacing:.12em;text-transform:uppercase;font-weight:700;
+  text-shadow:0 0 8px rgba(232,121,249,.5);
+}
+.input,.select{
+  width:100%;background:rgba(20,8,50,.7);
+  border:1px solid rgba(232,121,249,.35);border-radius:12px;
+  padding:14px 14px;font-size:16px;color:var(--text);
+  font-family:inherit;
+  -webkit-appearance:none;appearance:none;
+  transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.input::placeholder{color:var(--text-faint)}
+.input:focus,.select:focus{
+  outline:none;border-color:var(--magenta);
+  background:rgba(30,12,70,.85);
+  box-shadow:0 0 0 3px rgba(232,121,249,.25),0 0 20px rgba(232,121,249,.4);
+}
+.select{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%23f0abfc' d='M6 8L0 0h12z'/></svg>");
+  background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;
+}
+.input-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.range-input{display:flex;align-items:center;gap:8px}
+.range-input .input{flex:1}
+.range-input .sep{
+  color:var(--magenta);font-size:18px;font-weight:600;
+  text-shadow:0 0 8px rgba(232,121,249,.7);
+}
+
+/* Chips for level select */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{
+  background:rgba(40,15,80,.5);border:1px solid rgba(232,121,249,.35);
+  color:#f0abfc;padding:10px 18px;border-radius:24px;
+  font-size:14px;font-weight:700;cursor:pointer;
+  transition:all .2s;font-family:inherit;
+  min-height:42px;display:inline-flex;align-items:center;
+}
+.chip.active{
+  background:linear-gradient(135deg,#e879f9 0%,#a855f7 50%,#3b82f6 100%);color:#fff;
+  border-color:rgba(232,121,249,.8);
+  box-shadow:
+    0 0 20px rgba(232,121,249,.7),
+    0 4px 12px rgba(124,58,237,.5),
+    0 1px 0 rgba(255,255,255,.2) inset;
+  text-shadow:0 1px 2px rgba(0,0,0,.2);
+}
+
+/* ===== Flashcard ===== */
+.fc-stage{
+  perspective:1200px;margin:18px 0;
+  height:340px;position:relative;
+}
+.fc-card{
+  width:100%;height:100%;position:relative;
+  transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.2,.2,1);
+  cursor:pointer;
+}
+.fc-card.flipped{transform:rotateY(180deg)}
+.fc-face{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:linear-gradient(160deg,rgba(80,30,160,.6),rgba(232,121,249,.18) 50%,rgba(20,8,50,.8));
+  border:1.5px solid rgba(232,121,249,.6);
+  border-radius:24px;padding:24px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:
+    0 0 50px rgba(232,121,249,.4),
+    0 0 100px rgba(168,85,247,.2),
+    0 8px 32px rgba(0,0,0,.4),
+    inset 0 1px 0 rgba(255,255,255,.12);
+  text-align:center;
+}
+.fc-face.back{
+  transform:rotateY(180deg);
+  background:linear-gradient(160deg,rgba(20,40,140,.55),rgba(6,212,245,.18) 50%,rgba(8,15,50,.8));
+  border-color:rgba(6,212,245,.7);
+  box-shadow:
+    0 0 50px rgba(6,212,245,.4),
+    0 0 100px rgba(59,130,246,.2),
+    0 8px 32px rgba(0,0,0,.4),
+    inset 0 1px 0 rgba(255,255,255,.12);
+}
+.fc-no{
+  position:absolute;top:14px;left:18px;
+  font-family:"SF Mono","Menlo","Courier New",monospace;font-size:11px;font-weight:700;
+  color:#f0abfc;letter-spacing:.18em;
+  text-shadow:0 0 8px rgba(232,121,249,.6);
+}
+.fc-lv{
+  position:absolute;top:14px;right:18px;
+  font-size:10px;letter-spacing:.18em;color:#fff;font-weight:800;
+  background:linear-gradient(135deg,var(--magenta),var(--cyan));
+  padding:4px 10px;border-radius:10px;
+  box-shadow:0 0 12px rgba(232,121,249,.7);
+  text-shadow:0 1px 2px rgba(0,0,0,.3);
+}
+.fc-word{
+  font-size:38px;font-weight:900;color:#fff;margin-bottom:10px;word-break:break-word;line-height:1.15;
+  text-shadow:
+    0 0 30px rgba(240,171,252,.6),
+    0 0 60px rgba(232,121,249,.3);
+  letter-spacing:-.01em;
+}
+.fc-meaning{font-size:18px;color:#fef7ff;line-height:1.5;text-shadow:0 0 12px rgba(6,212,245,.3)}
+.fc-hint{position:absolute;bottom:14px;font-size:11px;color:var(--text-faint);letter-spacing:.1em;font-weight:600}
+.fc-speaker{
+  position:absolute;bottom:14px;right:18px;
+  background:linear-gradient(135deg,rgba(6,212,245,.4),rgba(232,121,249,.3));
+  border:1px solid rgba(6,212,245,.7);
+  width:44px;height:44px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;cursor:pointer;
+  box-shadow:0 0 16px rgba(6,212,245,.5);
+}
+.fc-speaker:active{transform:scale(.9)}
+
+.fc-progress{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:"SF Mono","Menlo","Courier New",monospace;font-size:13px;font-weight:700;color:#f0abfc;
+  margin-bottom:10px;padding:0 4px;
+  text-shadow:0 0 8px rgba(232,121,249,.5);
+}
+.fc-progress .bar{
+  flex:1;height:5px;background:rgba(40,15,80,.6);border-radius:3px;
+  margin:0 12px;overflow:hidden;
+  border:1px solid rgba(232,121,249,.2);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.4);
+}
+.fc-progress .bar-fill{
+  height:100%;background:linear-gradient(90deg,var(--magenta),var(--violet),var(--cyan));
+  border-radius:3px;transition:width .3s;
+  box-shadow:0 0 12px rgba(232,121,249,.9);
+}
+
+/* Stat boxes */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{
+  background:linear-gradient(160deg,rgba(60,20,120,.45),rgba(20,8,50,.7));
+  border:1px solid rgba(232,121,249,.3);
+  border-radius:16px;padding:16px;text-align:center;
+  position:relative;overflow:hidden;
+  box-shadow:0 4px 16px rgba(124,58,237,.2),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.stat::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--magenta),var(--cyan),transparent);
+}
+.stat .v{
+  font-size:30px;font-weight:900;
+  background:linear-gradient(135deg,#f0abfc 0%,#67e8f9 70%,#a3e635 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  font-family:"SF Mono","Menlo","Courier New",monospace;
+  filter:drop-shadow(0 0 12px rgba(232,121,249,.6));
+  line-height:1.1;
+}
+.stat .l{font-size:10px;color:#d8b4fe;letter-spacing:.18em;text-transform:uppercase;margin-top:6px;font-weight:700}
+
+/* Spell test screen */
+.spell-question{
+  background:linear-gradient(160deg,rgba(60,20,120,.45),rgba(20,8,50,.7));
+  border:1px solid rgba(232,121,249,.5);border-radius:20px;
+  padding:24px;margin-bottom:14px;text-align:center;
+  position:relative;overflow:hidden;
+  box-shadow:0 0 32px rgba(232,121,249,.25),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.spell-question::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--magenta),var(--cyan),var(--lime),transparent);
+  box-shadow:0 0 8px rgba(232,121,249,.6);
+}
+.spell-question .meaning{font-size:20px;color:#fff;line-height:1.4;text-shadow:0 0 16px rgba(232,121,249,.3)}
+.spell-question .no{font-family:"SF Mono","Menlo","Courier New",monospace;font-size:11px;color:#f0abfc;letter-spacing:.18em;margin-bottom:10px;font-weight:700;text-shadow:0 0 8px rgba(232,121,249,.5)}
+.spell-result{padding:14px;border-radius:14px;margin-top:10px;text-align:center}
+.spell-result.ok{
+  background:linear-gradient(135deg,rgba(163,230,53,.25),rgba(6,212,245,.2));
+  border:1px solid rgba(6,212,245,.6);color:#bef264;
+  box-shadow:0 0 24px rgba(6,212,245,.3);
+}
+.spell-result.ng{
+  background:linear-gradient(135deg,rgba(251,113,133,.25),rgba(232,121,249,.2));
+  border:1px solid rgba(244,114,182,.6);color:#fbcfe8;
+  box-shadow:0 0 24px rgba(236,72,153,.3);
+}
+.spell-result .ans{font-size:24px;font-weight:800;margin-top:6px;color:#fff;font-family:"SF Mono","Menlo","Courier New",monospace;text-shadow:0 0 16px rgba(255,255,255,.4)}
+
+/* Wrong word list */
+.wrong-list{max-height:60vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.wrong-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px;background:linear-gradient(135deg,rgba(20,8,50,.6),rgba(40,15,80,.4));
+  border:1px solid rgba(232,121,249,.25);border-radius:14px;margin-bottom:8px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+.wrong-item .w{font-size:16px;font-weight:700;color:#fff}
+.wrong-item .m{font-size:12px;color:#f0abfc;margin-top:2px}
+.wrong-item .c{
+  font-family:"SF Mono","Menlo","Courier New",monospace;font-size:14px;color:#fbcfe8;font-weight:800;
+  text-shadow:0 0 8px rgba(236,72,153,.7);
+}
+
+/* Empty state */
+.empty{
+  text-align:center;padding:40px 20px;color:var(--text-faint);
+}
+.empty .ic{font-size:52px;margin-bottom:10px;filter:drop-shadow(0 0 20px rgba(232,121,249,.5))}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:linear-gradient(135deg,rgba(60,20,120,.95),rgba(20,8,50,.95));
+  border:1px solid rgba(232,121,249,.6);
+  color:#fef7ff;padding:14px 24px;border-radius:24px;font-size:14px;font-weight:600;
+  box-shadow:
+    0 12px 40px rgba(232,121,249,.5),
+    0 0 0 1px rgba(232,121,249,.2),
+    0 0 32px rgba(168,85,247,.3);
+  opacity:0;pointer-events:none;transition:all .3s;z-index:200;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  max-width:90%;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ============ Print Modal ============ */
+.print-modal{
+  position:fixed;inset:0;background:rgba(10,4,24,.92);backdrop-filter:blur(10px);
+  z-index:300;display:none;flex-direction:column;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.print-modal.show{display:flex}
+.print-modal-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;background:linear-gradient(135deg,rgba(60,20,120,.95),rgba(20,8,50,.95));
+  border-bottom:1px solid rgba(232,121,249,.5);
+  gap:10px;
+  box-shadow:0 4px 20px rgba(232,121,249,.3);
+}
+.print-modal-bar .ttl{font-weight:800;color:#fef7ff;font-size:14px;text-shadow:0 0 12px rgba(232,121,249,.6)}
+.print-modal-bar button{
+  background:linear-gradient(135deg,#e879f9,#a855f7,#3b82f6);color:#fff;
+  border:none;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:800;
+  font-family:inherit;cursor:pointer;
+  box-shadow:0 4px 16px rgba(232,121,249,.5),0 1px 0 rgba(255,255,255,.2) inset;
+}
+.print-modal-bar button.close{background:rgba(40,15,80,.7);border:1px solid rgba(232,121,249,.5);box-shadow:0 0 12px rgba(232,121,249,.3)}
+.print-iframe{flex:1;width:100%;border:none;background:#fff}
+
+/* Print styles */
+@media print{
+  body{background:#fff;color:#000;padding:0}
+  .app{max-width:none;padding:20px}
+  .tabs,.header,.no-print,.print-modal-bar{display:none !important}
+  body::before,body::after{display:none}
+  h1,h2,h3{color:#000;text-shadow:none;-webkit-text-fill-color:#000}
+}
+
+/* Settings rows */
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid rgba(232,121,249,.15)}
+.row:last-child{border-bottom:none}
+.row .lab{color:#f0abfc;font-size:14px}
+.row .val{color:#fef7ff;font-family:"SF Mono","Menlo","Courier New",monospace;font-weight:700}
+
+/* Switch */
+.switch{position:relative;display:inline-block;width:54px;height:30px}
+.switch input{opacity:0;width:0;height:0}
+.switch .slider{
+  position:absolute;cursor:pointer;inset:0;
+  background:rgba(40,15,80,.6);border:1px solid rgba(232,121,249,.4);
+  border-radius:30px;transition:.25s;
+}
+.switch .slider::before{
+  content:"";position:absolute;height:22px;width:22px;
+  left:3px;top:3px;background:#9d6dd9;border-radius:50%;transition:.25s;
+}
+.switch input:checked + .slider{
+  background:linear-gradient(135deg,rgba(232,121,249,.6),rgba(6,212,245,.5));
+  border-color:var(--magenta);
+  box-shadow:0 0 16px rgba(232,121,249,.6),inset 0 0 8px rgba(232,121,249,.2);
+}
+.switch input:checked + .slider::before{
+  transform:translateX(24px);
+  background:linear-gradient(135deg,#f0abfc,#67e8f9);
+  box-shadow:0 0 14px rgba(232,121,249,.9),0 0 20px rgba(6,212,245,.5);
+}
+
+/* Section title */
+.section-title{
+  font-size:11px;letter-spacing:.28em;color:#f0abfc;
+  text-transform:uppercase;margin:22px 0 10px;font-weight:800;
+  display:flex;align-items:center;gap:10px;
+  text-shadow:0 0 12px rgba(232,121,249,.5);
+}
+.section-title::before{
+  content:"";width:8px;height:8px;border-radius:50%;
+  background:linear-gradient(135deg,var(--magenta),var(--cyan));
+  box-shadow:0 0 12px rgba(232,121,249,.9);
+}
+.section-title::after{
+  content:"";flex:1;height:1px;
+  background:linear-gradient(90deg,rgba(232,121,249,.5),transparent);
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header class="header">
+  <div class="brand">DB5500<small>VOCAB · NEON</small></div>
+  <div class="timer-pill" id="timerPill">00:00:00</div>
+</header>
+
+<!-- ============ HOME ============ -->
+<section class="screen active" id="screen-home">
+  <h2>ホーム</h2>
+
+  <div class="stats-grid">
+    <div class="stat"><div class="v" id="homeStudied">0</div><div class="l">学習語数</div></div>
+    <div class="stat"><div class="v" id="homeAcc">0%</div><div class="l">正答率</div></div>
+    <div class="stat"><div class="v" id="homeWrong">0</div><div class="l">間違い単語</div></div>
+    <div class="stat"><div class="v" id="homeTotal">0</div><div class="l">累計時間</div></div>
+  </div>
+
+  <div class="section-title">学習開始</div>
+  <button class="btn" onclick="go('flash')">⚡ フラッシュカード</button>
+  <div style="height:8px"></div>
+  <button class="btn ghost" onclick="go('spell')">⌨ スペルテスト</button>
+  <div style="height:8px"></div>
+  <button class="btn ghost" onclick="go('print')">🖨 印刷用テスト作成</button>
+
+  <div class="section-title">復習</div>
+  <button class="btn danger" onclick="startWrongReview()">🔥 間違えた単語を復習 (<span id="wrongCount">0</span>)</button>
+</section>
+
+<!-- ============ FLASHCARD CONFIG ============ -->
+<section class="screen" id="screen-flash">
+  <h2>フラッシュカード</h2>
+  <div class="card">
+    <div class="field">
+      <label>出題方向</label>
+      <div class="chips">
+        <button class="chip active" data-dir="ej" onclick="setChip(this,'.fcDir','dir')">英 → 日</button>
+        <button class="chip" data-dir="je" onclick="setChip(this,'.fcDir','dir')">日 → 英</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>レベル</label>
+      <div class="chips" id="fcLevels">
+        <button class="chip active fcLv" data-lv="1" onclick="toggleLv(this,'fc')">L1</button>
+        <button class="chip fcLv" data-lv="2" onclick="toggleLv(this,'fc')">L2</button>
+        <button class="chip fcLv" data-lv="3" onclick="toggleLv(this,'fc')">L3</button>
+        <button class="chip fcLv" data-lv="4" onclick="toggleLv(this,'fc')">L4</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>単語番号 (レベル選択で自動入力 / 手動編集も可)</label>
+      <div class="range-input">
+        <input class="input" type="number" id="fcFrom" placeholder="開始" inputmode="numeric">
+        <span class="sep">〜</span>
+        <input class="input" type="number" id="fcTo" placeholder="終了" inputmode="numeric">
+      </div>
+    </div>
+    <div class="field">
+      <label>シャッフル</label>
+      <label class="switch"><input type="checkbox" id="fcShuffle" checked><span class="slider"></span></label>
+    </div>
+    <div class="field">
+      <label>音声 (和訳表示時に英語を読み上げ)</label>
+      <label class="switch"><input type="checkbox" id="fcAudio" checked><span class="slider"></span></label>
+    </div>
+  </div>
+  <button class="btn" onclick="startFlash()">▶ 開始</button>
+  <div style="height:8px"></div>
+  <button class="btn ghost" onclick="go('home')">← 戻る</button>
+</section>
+
+<!-- ============ FLASHCARD PLAY ============ -->
+<section class="screen" id="screen-fcplay">
+  <div class="fc-progress">
+    <span id="fcPos">0 / 0</span>
+    <div class="bar"><div class="bar-fill" id="fcBar"></div></div>
+    <span id="fcMode">EN→JA</span>
+  </div>
+  <div class="fc-stage">
+    <div class="fc-card" id="fcCard" onclick="flipCard()">
+      <div class="fc-face front">
+        <div class="fc-no" id="fcNo">No.0</div>
+        <div class="fc-lv" id="fcLvTag">L1</div>
+        <div class="fc-word" id="fcFront">—</div>
+        <div class="fc-hint">タップで反転</div>
+      </div>
+      <div class="fc-face back">
+        <div class="fc-no" id="fcNo2">No.0</div>
+        <div class="fc-lv" id="fcLvTag2">L1</div>
+        <div class="fc-meaning" id="fcBack">—</div>
+        <button class="fc-speaker" onclick="event.stopPropagation();speakCurrent()">🔊</button>
+        <div class="fc-hint">タップで戻す</div>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn danger" onclick="markFlash(false)">✗ 不正解</button>
+    <button class="btn success" onclick="markFlash(true)">✓ 正解</button>
+  </div>
+  <div style="height:8px"></div>
+  <button class="btn ghost" onclick="endFlash()">■ 終了</button>
+</section>
+
+<!-- ============ SPELL CONFIG ============ -->
+<section class="screen" id="screen-spell">
+  <h2>スペルテスト</h2>
+  <div class="card">
+    <div class="field">
+      <label>レベル</label>
+      <div class="chips">
+        <button class="chip active spLv" data-lv="1" onclick="toggleLv(this,'sp')">L1</button>
+        <button class="chip spLv" data-lv="2" onclick="toggleLv(this,'sp')">L2</button>
+        <button class="chip spLv" data-lv="3" onclick="toggleLv(this,'sp')">L3</button>
+        <button class="chip spLv" data-lv="4" onclick="toggleLv(this,'sp')">L4</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>単語番号 (レベル選択で自動入力 / 手動編集も可)</label>
+      <div class="range-input">
+        <input class="input" type="number" id="spFrom" placeholder="開始" inputmode="numeric">
+        <span class="sep">〜</span>
+        <input class="input" type="number" id="spTo" placeholder="終了" inputmode="numeric">
+      </div>
+    </div>
+    <div class="field">
+      <label>出題数</label>
+      <input class="input" type="number" id="spCount" value="20" min="1" max="200" inputmode="numeric">
+    </div>
+  </div>
+  <button class="btn" onclick="startSpell()">▶ 開始</button>
+  <div style="height:8px"></div>
+  <button class="btn ghost" onclick="go('home')">← 戻る</button>
+</section>
+
+<!-- ============ SPELL PLAY ============ -->
+<section class="screen" id="screen-spplay">
+  <div class="fc-progress">
+    <span id="spPos">0 / 0</span>
+    <div class="bar"><div class="bar-fill" id="spBar"></div></div>
+    <span id="spScore">0 ✓</span>
+  </div>
+  <div class="spell-question">
+    <div class="no" id="spNo">No.0 · L1</div>
+    <div class="meaning" id="spMeaning">—</div>
+  </div>
+  <input class="input" id="spInput" placeholder="英単語を入力…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-align:center;font-size:20px;font-family:'Courier New',monospace">
+  <div style="height:10px"></div>
+  <div class="btn-row">
+    <button class="btn ghost" onclick="spSkip()">スキップ</button>
+    <button class="btn" onclick="spSubmit()">回答</button>
+  </div>
+  <div id="spResultBox"></div>
+  <div style="height:8px"></div>
+  <button class="btn ghost" onclick="endSpell()">■ 終了</button>
+</section>
+
+<!-- ============ PRINT TEST CONFIG ============ -->
+<section class="screen" id="screen-print">
+  <h2>印刷用テスト</h2>
+  <div class="card">
+    <div class="field">
+      <label>テスト名</label>
+      <input class="input" id="prTitle" value="DB5500 単語テスト">
+    </div>
+    <div class="field">
+      <label>レベル</label>
+      <div class="chips">
+        <button class="chip active prLv" data-lv="1" onclick="toggleLv(this,'pr')">L1</button>
+        <button class="chip prLv" data-lv="2" onclick="toggleLv(this,'pr')">L2</button>
+        <button class="chip prLv" data-lv="3" onclick="toggleLv(this,'pr')">L3</button>
+        <button class="chip prLv" data-lv="4" onclick="toggleLv(this,'pr')">L4</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>単語番号 (レベル選択で自動入力 / 手動編集も可)</label>
+      <div class="range-input">
+        <input class="input" type="number" id="prFrom" placeholder="開始" inputmode="numeric">
+        <span class="sep">〜</span>
+        <input class="input" type="number" id="prTo" placeholder="終了" inputmode="numeric">
+      </div>
+    </div>
+    <div class="field">
+      <label>出題数</label>
+      <input class="input" type="number" id="prCount" value="30" min="1" max="200" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label>出題方向</label>
+      <div class="chips">
+        <button class="chip active" data-dir="je" onclick="setChip(this,'.prDir','prdir')">日 → 英 (スペル書き取り)</button>
+      </div>
+      <div class="chips" style="margin-top:6px">
+        <button class="chip" data-dir="ej" onclick="setChip(this,'.prDir','prdir')">英 → 日 (意味記述)</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>シャッフル</label>
+      <label class="switch"><input type="checkbox" id="prShuffle" checked><span class="slider"></span></label>
+    </div>
+  </div>
+  <button class="btn" onclick="generatePrint()">🖨 テストを生成 (プレビュー)</button>
+  <div style="height:8px"></div>
+  <button class="btn ghost" onclick="downloadPrint()">💾 直接HTMLファイルとして保存</button>
+  <div style="height:8px"></div>
+  <button class="btn ghost" onclick="go('home')">← 戻る</button>
+</section>
+
+<!-- ============ STATS / RECORDS ============ -->
+<section class="screen" id="screen-stats">
+  <h2>学習記録</h2>
+  <div class="stats-grid">
+    <div class="stat"><div class="v" id="stStudied">0</div><div class="l">学習語数</div></div>
+    <div class="stat"><div class="v" id="stTotal">0</div><div class="l">累計時間</div></div>
+    <div class="stat"><div class="v" id="stToday">0</div><div class="l">今日</div></div>
+    <div class="stat"><div class="v" id="stStreak">0</div><div class="l">連続日数</div></div>
+    <div class="stat"><div class="v" id="stCorrect">0</div><div class="l">正解数</div></div>
+    <div class="stat"><div class="v" id="stWrongTotal">0</div><div class="l">不正解数</div></div>
+    <div class="stat"><div class="v" id="stAcc">0%</div><div class="l">正答率</div></div>
+    <div class="stat"><div class="v" id="stCovered">0%</div><div class="l">カバー率</div></div>
+  </div>
+
+  <div class="section-title">間違えた単語</div>
+  <div id="wrongListBox" class="wrong-list"></div>
+
+  <div style="height:14px"></div>
+  <div class="section-title">データ管理</div>
+  <button class="btn ghost small" onclick="exportData()">📤 データを書き出し</button>
+  <div style="height:6px"></div>
+  <button class="btn ghost small" onclick="document.getElementById('importFile').click()">📥 データを読み込み</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  <div style="height:6px"></div>
+  <button class="btn danger small" onclick="resetData()">🗑 全データを削除</button>
+</section>
+
+</div><!-- /.app -->
+
+<!-- Bottom tab nav -->
+<nav class="tabs no-print">
+  <button class="tab active" data-screen="home" onclick="go('home')"><span class="ic">⬢</span>ホーム</button>
+  <button class="tab" data-screen="flash" onclick="go('flash')"><span class="ic">⚡</span>カード</button>
+  <button class="tab" data-screen="spell" onclick="go('spell')"><span class="ic">⌨</span>スペル</button>
+  <button class="tab" data-screen="print" onclick="go('print')"><span class="ic">🖨</span>印刷</button>
+  <button class="tab" data-screen="stats" onclick="go('stats')"><span class="ic">📊</span>記録</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<!-- Print preview modal (in-page; avoids iOS popup block) -->
+<div class="print-modal" id="printModal">
+  <div class="print-modal-bar">
+    <span class="ttl">テストプレビュー</span>
+    <button onclick="printIframe()">🖨 印刷</button>
+    <button onclick="downloadFromPreview()">💾 保存</button>
+    <button class="close" onclick="closePrintModal()">✕ 閉じる</button>
+  </div>
+  <iframe id="printFrame" class="print-iframe"></iframe>
+</div>
+
+<script>
+/* ============================================================
+   DB5500 - VOCAB STUDY APP
+   Single-file SPA. All state in localStorage. No deps.
+============================================================ */
+
+/*** ----- WORDS DATA (injected below) ----- ***/
+const WORDS = [
+  {n:1,e:"context",j:"文脈、前後関係、状況、背景",l:1},
+  {n:2,e:"consent",j:"同意、承諾、許可",l:1},
+  {n:3,e:"contract",j:"契約、契約書、縮小する、病気にかかる",l:1},
+  {n:4,e:"contemporary",j:"同時代の、現代の、同時代の人",l:1},
+  {n:5,e:"compromise",j:"妥協、歩み寄り、妥協する、危うくする",l:1},
+  {n:6,e:"companion",j:"仲間、連れ、付き添い",l:1},
+  {n:7,e:"compete",j:"競争する、匹敵する",l:1},
+  {n:8,e:"accompany",j:"同行する、伴う、付随して起こる",l:1},
+  {n:9,e:"correspond",j:"一致する、対応する、文通する、[correspond to] ～に対応する、[correspond with] ～と一致する・～と文通する",l:1},
+  {n:10,e:"sufficient",j:"十分な、足りる",l:1},
+  {n:11,e:"stable",j:"安定した、固定された、馬小屋",l:1},
+  {n:12,e:"modest",j:"控えめな、謙虚な、質素な、適度な",l:1},
+  {n:13,e:"abuse",j:"乱用、虐待、悪用、悪口",l:1},
+  {n:14,e:"abstract",j:"抽象的な、要約、抽出する",l:1},
+  {n:15,e:"absurd",j:"ばかげた、不合理な",l:1},
+  {n:16,e:"exhibit",j:"展示する、示す、展示品",l:1},
+  {n:17,e:"expose",j:"さらす、暴露する、陳列する",l:1},
+  {n:18,e:"reveal",j:"明らかにする、暴露する、見せる",l:1},
+  {n:19,e:"reward",j:"報酬、褒美、報いる",l:1},
+  {n:20,e:"prejudice",j:"偏見、先入観",l:1},
+  {n:21,e:"burden",j:"負担、重荷、荷物",l:1},
+  {n:22,e:"defect",j:"欠陥、欠点、亡命する",l:1},
+  {n:23,e:"obstacle",j:"障害、妨げ",l:1},
+  {n:24,e:"threat",j:"脅威、脅迫",l:1},
+  {n:25,e:"adequate",j:"十分な、適切な、まあまあの",l:1},
+  {n:26,e:"appropriate",j:"適切な、ふさわしい、充当する",l:1},
+  {n:27,e:"moderate",j:"適度な、穏やかな、節度のある、和らげる",l:1},
+  {n:28,e:"demonstrate",j:"実演する、証明する、デモをする",l:1},
+  {n:29,e:"investigate",j:"調査する、研究する",l:1},
+  {n:30,e:"congratulate",j:"祝う、祝いの言葉を述べる",l:1},
+  {n:31,e:"stimulate",j:"刺激する、活気づける、促進する",l:1},
+  {n:32,e:"pursue",j:"追求する、追跡する、続ける",l:1},
+  {n:33,e:"multiply",j:"掛ける、増やす、繁殖する",l:1},
+  {n:34,e:"orbit",j:"軌道、活動範囲",l:1},
+  {n:35,e:"exception",j:"例外、異議",l:1},
+  {n:36,e:"insult",j:"侮辱する、侮辱",l:1},
+  {n:37,e:"despise",j:"軽蔑する、ひどく嫌う",l:1},
+  {n:38,e:"deceive",j:"だます、欺く",l:1},
+  {n:39,e:"decline",j:"断る、衰退する、傾く、低下",l:1},
+  {n:40,e:"oppose",j:"反対する、対抗する",l:1},
+  {n:41,e:"conceal",j:"隠す、秘密にする",l:1},
+  {n:42,e:"cease",j:"やめる、中止する、終わる",l:1},
+  {n:43,e:"humanity",j:"人類、人間性、人情、人文科学",l:1},
+  {n:44,e:"inhabitant",j:"住民、生息動物",l:1},
+  {n:45,e:"savage",j:"野蛮な、残忍な、どう猛な",l:1},
+  {n:46,e:"evolution",j:"進化、発展",l:1},
+  {n:47,e:"accustom",j:"慣れさせる、[be accustomed to] ～に慣れている",l:1},
+  {n:48,e:"adapt",j:"適応する、順応する、適合させる、改作する",l:1},
+  {n:49,e:"succeed",j:"成功する、後を継ぐ、[succeed to] ～を継承する、[succeed in] ～に成功する",l:1},
+  {n:50,e:"distinguish",j:"区別する、見分ける、目立たせる",l:1},
+  {n:51,e:"derive",j:"(～に)由来する、(～から)得る、(～から)引き出す、[derive from] ～に由来する",l:1},
+  {n:52,e:"substitute",j:"代用する、代わりをさせる、代用品、代理人、[substitute for] ～の代わりになる",l:1},
+  {n:53,e:"boast",j:"自慢する、(～を)誇らしげに話す、自慢、誇り、[boast of/about] ～を自慢する",l:1},
+  {n:54,e:"insurance",j:"保険、保険金、保険料",l:1},
+  {n:55,e:"suicide",j:"自殺、自殺行為",l:1},
+  {n:56,e:"bias",j:"偏見、先入観、傾向",l:1},
+  {n:57,e:"reputation",j:"評判、名声、世評",l:1},
+  {n:58,e:"absorb",j:"吸収する、夢中にさせる、併合する",l:1},
+  {n:59,e:"exceed",j:"超える、上回る、まさる",l:1},
+  {n:60,e:"promote",j:"促進する、昇進させる、奨励する、宣伝する",l:1},
+  {n:61,e:"prevail",j:"普及する、広まる、打ち勝つ、[prevail over/against] ～に打ち勝つ",l:1},
+  {n:62,e:"possess",j:"所有する、(才能・性質などを)持っている、取り憑く",l:1},
+  {n:63,e:"conquer",j:"征服する、克服する",l:1},
+  {n:64,e:"emphasize",j:"強調する、力説する",l:1},
+  {n:65,e:"character",j:"性格、特徴、登場人物、文字",l:1},
+  {n:66,e:"volume",j:"巻、書籍、量、体積、容積、音量",l:1},
+  {n:67,e:"article",j:"記事、論文、品物、条項、冠詞",l:1},
+  {n:68,e:"remark",j:"述べる、気づく、意見、発言、注目",l:1},
+  {n:69,e:"represent",j:"代表する、象徴する、表す、表現する、代理を務める",l:1},
+  {n:70,e:"interpret",j:"解釈する、通訳する、説明する",l:1},
+  {n:71,e:"interfere",j:"干渉する、邪魔する、妨げる、[interfere with] ～を妨げる、[interfere in] ～に干渉する",l:1},
+  {n:72,e:"interrupt",j:"中断する、さえぎる、邪魔をする",l:1},
+  {n:73,e:"acquaintance",j:"知人、面識、知識",l:1},
+  {n:74,e:"mutual",j:"相互の、共通の",l:1},
+  {n:75,e:"assemble",j:"集める、組み立てる、集まる",l:1},
+  {n:76,e:"privilege",j:"特権、特典、恩恵",l:1},
+  {n:77,e:"deserve",j:"値する、ふさわしい",l:1},
+  {n:78,e:"decent",j:"きちんとした、まともな、上品な、かなりの",l:1},
+  {n:79,e:"dignity",j:"尊厳、威厳、気品",l:1},
+  {n:80,e:"fulfill",j:"(義務・約束などを)果たす、(要求・条件などを)満たす、実現させる",l:1},
+  {n:81,e:"defeat",j:"打ち負かす、敗北させる、失敗させる、敗北",l:1},
+  {n:82,e:"primary",j:"主要な、第一の、初等の、根本的な",l:1},
+  {n:83,e:"prime",j:"最も重要な、主要な、第一級の、全盛期、初期",l:1},
+  {n:84,e:"primitive",j:"原始的な、未開の、素朴な",l:1},
+  {n:85,e:"principal",j:"主要な、最も重要な、校長、主役、元金",l:1},
+  {n:86,e:"environment",j:"環境、自然環境",l:1},
+  {n:87,e:"drought",j:"干ばつ、日照り",l:1},
+  {n:88,e:"chemical",j:"化学の、化学的な、化学物質",l:1},
+  {n:89,e:"ecology",j:"生態学、生態系、環境保護",l:1},
+  {n:90,e:"preserve",j:"保存する、保護する、維持する",l:1},
+  {n:91,e:"exploit",j:"(資源などを)開発する、活用する、(私利のために)利用する、搾取する、偉業、手柄",l:1},
+  {n:92,e:"alternative",j:"代わりの、二者択一の、選択肢、代案",l:1},
+  {n:93,e:"nuclear",j:"核の、原子力の、中心の",l:1},
+  {n:94,e:"virtue",j:"美徳、徳、長所、効力",l:1},
+  {n:95,e:"odd",j:"奇妙な、変わった、奇数の、半端な",l:1},
+  {n:96,e:"absolute",j:"絶対的な、完全な、無条件の",l:1},
+  {n:97,e:"exclude",j:"除外する、排除する、[exclude from] ～から除外する",l:1},
+  {n:98,e:"discipline",j:"規律、しつけ、訓練、学問分野、懲戒",l:1},
+  {n:99,e:"neglect",j:"怠る、無視する、世話をしない、放置する、怠慢、無視",l:1},
+  {n:100,e:"voluntary",j:"自発的な、任意の、無償の",l:1},
+  {n:101,e:"maternal",j:"母の、母性の、母親らしい、母方の",l:1},
+  {n:102,e:"practical",j:"実用的な、現実的な、実際の、事実上の",l:1},
+  {n:103,e:"accomplish",j:"成し遂げる、完成する",l:1},
+  {n:104,e:"institution",j:"機関、施設、学会、協会、制度、慣習",l:1},
+  {n:105,e:"authority",j:"権威、権力、権限、当局",l:1},
+  {n:106,e:"indifferent",j:"無関心な、無頓着な、公平な、[indifferent to] ～に無関心である",l:1},
+  {n:107,e:"inevitable",j:"避けられない、必然的な",l:1},
+  {n:108,e:"dispute",j:"論争する、議論する、に異議を唱える、紛争、論争",l:1},
+  {n:109,e:"innocent",j:"無罪の、無邪気な、無害な",l:1},
+  {n:110,e:"annual",j:"年一回の、毎年の",l:1},
+  {n:111,e:"decade",j:"10年間",l:1},
+  {n:112,e:"era",j:"時代",l:1},
+  {n:113,e:"immediate",j:"即座の、直接の、すぐ隣の",l:1},
+  {n:114,e:"temporary",j:"一時的な、仮の",l:1},
+  {n:115,e:"ancestor",j:"祖先、先祖",l:1},
+  {n:116,e:"legend",j:"伝説、言い伝え",l:1},
+  {n:117,e:"descend",j:"下る、降りる、伝わる、由来する、[descend from] ～の子孫である、～に由来する",l:1},
+  {n:118,e:"maintain",j:"維持する、主張する、養う",l:1},
+  {n:119,e:"persist",j:"固執する、持続する、[persist in] ～を貫く",l:1},
+  {n:120,e:"dismiss",j:"退ける、解雇する、解散させる",l:1},
+  {n:121,e:"presence",j:"存在、出席、面前",l:1},
+  {n:122,e:"otherwise",j:"さもなければ、別の方法で、他の点では",l:1},
+  {n:123,e:"apparent",j:"明らかな、見かけの",l:1},
+  {n:124,e:"peculiar",j:"奇妙な、特有の、[peculiar to] ～に特有の",l:1},
+  {n:125,e:"obscure",j:"不明瞭な、あいまいな、無名の、を覆い隠す",l:1},
+  {n:126,e:"vague",j:"漠然とした、あいまいな",l:1},
+  {n:127,e:"characteristic",j:"特徴、特色、特有の、[characteristic of] ～に特有の",l:1},
+  {n:128,e:"feature",j:"特徴、顔つき、特集記事、を特集する",l:1},
+  {n:129,e:"observe",j:"観察する、気づく、述べる、守る",l:1},
+  {n:130,e:"issue",j:"問題（点）、論争点、発行（物）、（雑誌などの）号、を出す、発行する",l:1},
+  {n:131,e:"term",j:"用語、専門語、期間、学期、条件、間柄",l:1},
+  {n:132,e:"constitution",j:"憲法、構成、体質",l:1},
+  {n:133,e:"object",j:"物体、対象、目的、反対する、[object to] ～に反対する",l:1},
+  {n:134,e:"consequence",j:"結果、重要さ",l:1},
+  {n:135,e:"equipment",j:"設備、装置、備品",l:1},
+  {n:136,e:"innovation",j:"革新、刷新、新機軸",l:1},
+  {n:137,e:"device",j:"装置、工夫、方策",l:1},
+  {n:138,e:"artificial",j:"人工の、不自然な",l:1},
+  {n:139,e:"apply",j:"応用する、適用する、申し込む、[apply for] ～に申し込む、[apply to] ～に当てはまる",l:1},
+  {n:140,e:"sphere",j:"球、範囲、領域",l:1},
+  {n:141,e:"atmosphere",j:"大気、雰囲気",l:1},
+  {n:142,e:"contribute",j:"貢献する、寄付する、一因となる、[contribute to] ～に貢献する、～の一因となる",l:1},
+  {n:143,e:"distribute",j:"分配する、配布する",l:1},
+  {n:144,e:"contrary",j:"反対の、逆の、[on the contrary] それどころか",l:1},
+  {n:145,e:"contrast",j:"対照、対比、を対照する、良い対照をなす",l:1},
+  {n:146,e:"architecture",j:"建築、建築様式、構造",l:1},
+  {n:147,e:"facility",j:"施設、設備、才能",l:1},
+  {n:148,e:"property",j:"財産、不動産、特性",l:1},
+  {n:149,e:"vacant",j:"空いている、空の、空席の",l:1},
+  {n:150,e:"occupy",j:"占める、占領する、従事させる",l:1},
+  {n:151,e:"describe",j:"描写する、説明する、（人・物など）が〜であると述べる、特徴を詳述する",l:1},
+  {n:152,e:"manuscript",j:"原稿、手書きの文書、写本",l:1},
+  {n:153,e:"inherit",j:"（財産を）相続する、（性質・権利などを）受け継ぐ、（遺伝的に）受け継ぐ",l:1},
+  {n:154,e:"heritage",j:"（文化・自然）遺産、伝統、継承物",l:1},
+  {n:155,e:"aspect",j:"側面、局面、様相、外観、顔つき",l:1},
+  {n:156,e:"prospect",j:"見込み、展望、期待、（鉱脈などの）試掘",l:1},
+  {n:157,e:"despair",j:"絶望、落胆、[despair of] ～に絶望する",l:1},
+  {n:158,e:"grief",j:"深い悲しみ、悲嘆、苦悩",l:1},
+  {n:159,e:"misery",j:"悲惨さ、みじめさ、苦痛、不幸",l:1},
+  {n:160,e:"tragedy",j:"悲劇、悲劇的な出来事、惨事",l:1},
+  {n:161,e:"sympathy",j:"同情、共感、悔やみ、弔意",l:1},
+  {n:162,e:"diet",j:"食事、食事療法、常食、国会、議会",l:1},
+  {n:163,e:"letter",j:"文字、手紙、文学、学識",l:1},
+  {n:164,e:"suit",j:"訴訟、スーツ、（衣服などが）似合う、〜に適する、好都合である",l:1},
+  {n:165,e:"credit",j:"信用、信頼、功績、名誉、称賛、（大学の）単位",l:1},
+  {n:166,e:"pension",j:"年金、恩給",l:1},
+  {n:167,e:"conference",j:"（公式な）会議、協議会、会談",l:1},
+  {n:168,e:"firm",j:"会社、商社、事務所、堅い、（地盤などが）固い、断固とした",l:1},
+  {n:169,e:"signature",j:"署名、サイン、特徴、兆候",l:1},
+  {n:170,e:"freight",j:"貨物、貨物運送、運賃",l:1},
+  {n:171,e:"vehicle",j:"乗り物、車両、（思想・感情などの）伝達手段、媒体",l:1},
+  {n:172,e:"carriage",j:"馬車、（鉄道の）客車、立ち居振る舞い、輸送、輸送費",l:1},
+  {n:173,e:"deal",j:"取引、量、程度、扱う、トランプを配る、[deal with] ～を扱う・処理する、[deal in] ～を商う",l:1},
+  {n:174,e:"manual",j:"手引書、マニュアル、手動の、肉体労働の",l:1},
+  {n:175,e:"illustrate",j:"（図や絵で）説明する、例証する、挿絵を入れる",l:1},
+  {n:176,e:"stick",j:"棒、杖、くっつく、突き刺す、動かなくなる、[stick to] ～に固執する・～を守る、[stick with] ～と一緒にいる・～を続ける",l:1},
+  {n:177,e:"alien",j:"外国人、宇宙人、異質な、外国の",l:1},
+  {n:178,e:"idle",j:"（人が）仕事がない、怠惰な、（機械などが）作動していない、根拠のない",l:1},
+  {n:179,e:"court",j:"法廷、裁判所、宮廷、（テニスなどの）コート、機嫌をとる、求愛する",l:1},
+  {n:180,e:"significant",j:"重要な、意味のある、かなりの、著しい",l:1},
+  {n:181,e:"vital",j:"不可欠な、きわめて重要な、生命の、活気のある",l:1},
+  {n:182,e:"grave",j:"墓、重大な、深刻な、厳粛な",l:1},
+  {n:183,e:"fatal",j:"致命的な、決定的な、破滅的な",l:1},
+  {n:184,e:"superficial",j:"表面的な、浅薄な、うわべだけの",l:1},
+  {n:185,e:"punctual",j:"時間を守る、几帳面な",l:1},
+  {n:186,e:"prompt",j:"迅速な、即座の、〜を促す、引き起こす",l:1},
+  {n:187,e:"precise",j:"正確な、精密な、まさにその",l:1},
+  {n:188,e:"species",j:"（生物の）種、種類",l:1},
+  {n:189,e:"resource",j:"資源、資金、方策、機知",l:1},
+  {n:190,e:"circumstance",j:"状況、事情、境遇",l:1},
+  {n:191,e:"hypothesis",j:"仮説、前提",l:1},
+  {n:192,e:"analysis",j:"分析、解析",l:1},
+  {n:193,e:"phenomenon",j:"現象、事象、[複数形: phenomena]",l:1},
+  {n:194,e:"degree",j:"程度、度、（温度・角度の）度、学位、等級",l:1},
+  {n:195,e:"extent",j:"程度、範囲、広さ",l:1},
+  {n:196,e:"abundant",j:"豊富な、豊かな",l:1},
+  {n:197,e:"entire",j:"全体の、完全な",l:1},
+  {n:198,e:"enormous",j:"巨大な、莫大な",l:1},
+  {n:199,e:"supreme",j:"最高の、至高の",l:1},
+  {n:200,e:"debt",j:"借金、負債、恩義",l:1},
+  {n:201,e:"luxury",j:"贅沢、豪華、高級品",l:1},
+  {n:202,e:"bury",j:"埋める、埋葬する、隠す",l:1},
+  {n:203,e:"subtle",j:"微妙な、繊細な、巧妙な、かすかな",l:1},
+  {n:204,e:"worthy",j:"価値のある、ふさわしい、立派な、[worthy of] ～に値する",l:1},
+  {n:205,e:"verbal",j:"言葉の、口頭の、動詞の",l:1},
+  {n:206,e:"linguistic",j:"言語の、言語学の",l:1},
+  {n:207,e:"tongue",j:"舌、言語、言葉遣い、[hold one's tongue] 黙っている",l:1},
+  {n:208,e:"explanation",j:"説明、解明、弁明",l:1},
+  {n:209,e:"command",j:"命令(する)、指揮(する)、(言語などを)自由に操る能力、見晴らし",l:1},
+  {n:210,e:"convey",j:"伝える、運ぶ、輸送する",l:1},
+  {n:211,e:"define",j:"定義する、明確にする",l:1},
+  {n:212,e:"mercy",j:"慈悲、情け、幸運",l:1},
+  {n:213,e:"sin",j:"(宗教・道徳上の)罪、過ち",l:1},
+  {n:214,e:"faith",j:"信仰、信頼、信念",l:1},
+  {n:215,e:"sacrifice",j:"犠牲(にする)、いけにえ(をささげる)",l:1},
+  {n:216,e:"worship",j:"崇拝(する)、礼拝(する)",l:1},
+  {n:217,e:"sacred",j:"神聖な、聖なる",l:1},
+  {n:218,e:"eternal",j:"永遠の、不滅の",l:1},
+  {n:219,e:"dawn",j:"夜明け、(事の)始まり、現れ始める、[dawn on] ～に分かり始める",l:1},
+  {n:220,e:"oxygen",j:"酸素",l:1},
+  {n:221,e:"substance",j:"物質、実体、本質、中身",l:1},
+  {n:222,e:"fertile",j:"肥沃な、豊かな、多産の",l:1},
+  {n:223,e:"yield",j:"産出する、もたらす、譲る、屈する、収穫(高)",l:1},
+  {n:224,e:"candidate",j:"候補者、志願者",l:1},
+  {n:225,e:"kingdom",j:"王国",l:1},
+  {n:226,e:"revolution",j:"革命、回転",l:1},
+  {n:227,e:"treaty",j:"条約",l:1},
+  {n:228,e:"appoint",j:"任命する、指定する",l:1},
+  {n:229,e:"abolish",j:"廃止する",l:1},
+  {n:230,e:"civil",j:"市民の、民間の、国内の、礼儀正しい",l:1},
+  {n:231,e:"reluctant",j:"気が進まない、しぶしぶの",l:1},
+  {n:232,e:"earnest",j:"真剣な、熱心な、まじめな",l:1},
+  {n:233,e:"stubborn",j:"頑固な、強情な",l:1},
+  {n:234,e:"keen",j:"鋭い、熱心な、鋭敏な、[keen on] ～に熱中している",l:1},
+  {n:235,e:"notorious",j:"悪名高い、評判の",l:1},
+  {n:236,e:"enthusiasm",j:"熱意、熱中、情熱",l:1},
+  {n:237,e:"advertise",j:"広告する、宣伝する",l:1},
+  {n:238,e:"purchase",j:"購入する、手に入れる、購入(品)",l:1},
+  {n:239,e:"budget",j:"予算、経費",l:1},
+  {n:240,e:"enterprise",j:"企業、事業、進取の気性",l:1},
+  {n:241,e:"depression",j:"不況、うつ病、意気消沈",l:1},
+  {n:242,e:"fund",j:"資金、基金、(複数形で)財源",l:1},
+  {n:243,e:"stock",j:"在庫、蓄え、株、株式、家畜",l:1},
+  {n:244,e:"assume",j:"仮定する、(責任・任務を)引き受ける、(態度・ふりを)とる",l:1},
+  {n:245,e:"comprehend",j:"理解する、含む",l:1},
+  {n:246,e:"grasp",j:"つかむ、把握する、理解(する)",l:1},
+  {n:247,e:"conscience",j:"良心",l:1},
+  {n:248,e:"clue",j:"手がかり、糸口、[clue to] ～への手がかり",l:1},
+  {n:249,e:"mental",j:"精神の、知的な、心的な",l:1},
+  {n:250,e:"consumer",j:"消費者",l:1},
+  {n:251,e:"commerce",j:"商業、貿易、通商",l:1},
+  {n:252,e:"commodity",j:"商品、産物、日用品",l:1},
+  {n:253,e:"expense",j:"費用、経費、出費、犠牲",l:1},
+  {n:254,e:"prosperity",j:"繁栄、成功",l:1},
+  {n:255,e:"domestic",j:"国内の、家庭内の、飼いならされた",l:1},
+  {n:256,e:"financial",j:"財政の、金融の、財務の",l:1},
+  {n:257,e:"embarrass",j:"当惑させる、困らせる、恥ずかしい思いをさせる",l:1},
+  {n:258,e:"fascinate",j:"魅了する、うっとりさせる",l:1},
+  {n:259,e:"resolve",j:"決意する、解決する、分解する、決心",l:1},
+  {n:260,e:"hostile",j:"敵意のある、敵対的な、不都合な",l:1},
+  {n:261,e:"temper",j:"気質、気分、かんしゃく、機嫌、和らげる",l:1},
+  {n:262,e:"impulse",j:"衝動、衝撃、刺激",l:1},
+  {n:263,e:"region",j:"地域、地方、地帯、(体などの)部分",l:1},
+  {n:264,e:"territory",j:"領土、領域、縄張り、分野",l:1},
+  {n:265,e:"range",j:"範囲、射程距離、山脈、並べる、及ぶ",l:1},
+  {n:266,e:"landscape",j:"景色、風景、景観",l:1},
+  {n:267,e:"urban",j:"都市の、都会の",l:1},
+  {n:268,e:"rural",j:"田舎の、農村の、田園の",l:1},
+  {n:269,e:"biology",j:"生物学、生態",l:1},
+  {n:270,e:"cell",j:"細胞、独房、電池",l:1},
+  {n:271,e:"instinct",j:"本能、直感",l:1},
+  {n:272,e:"gene",j:"遺伝子",l:1},
+  {n:273,e:"nerve",j:"神経、度胸、厚かましさ",l:1},
+  {n:274,e:"remedy",j:"治療法、治療薬、改善策、救済策、治療する、改善する",l:1},
+  {n:275,e:"syndrome",j:"症候群、〜群",l:1},
+  {n:276,e:"perceive",j:"知覚する、気づく、理解する、思う",l:1},
+  {n:277,e:"glance",j:"ちらっと見ること、一見、きらめき、ちらっと見る、[glance at] 〜をちらっと見る、[glance through] 〜にざっと目を通す",l:1},
+  {n:278,e:"visible",j:"目に見える、明らかな",l:1},
+  {n:279,e:"fancy",j:"空想、好み、思いつき、派手な、高級な、想像する、好む",l:1},
+  {n:280,e:"psychology",j:"心理学、心理",l:1},
+  {n:281,e:"witness",j:"目撃者、証人、証拠、目撃する、証言する",l:1},
+  {n:282,e:"appetite",j:"食欲、欲求",l:1},
+  {n:283,e:"pastime",j:"娯楽、気晴らし、趣味",l:1},
+  {n:284,e:"mischief",j:"いたずら、悪さ、害",l:1},
+  {n:285,e:"routine",j:"日課、決まった手順、日常的な",l:1},
+  {n:286,e:"incident",j:"出来事、事件、偶発的な出来事",l:1},
+  {n:287,e:"stuff",j:"もの、材料、素質、詰め込む、[stuff A with B] AにBを詰める",l:1},
+  {n:288,e:"intellect",j:"知性、知力、知識人",l:1},
+  {n:289,e:"intelligent",j:"知能の高い、聡明な、理解力のある",l:1},
+  {n:290,e:"qualify",j:"資格を得る、適任である、[qualify for] ～の資格がある、[qualify as] ～としての資格がある",l:1},
+  {n:291,e:"faculty",j:"能力、才能、学部、教授陣",l:1},
+  {n:292,e:"genius",j:"天才、非凡な才能",l:1},
+  {n:293,e:"mature",j:"成熟した、熟した、満期の、成熟する",l:1},
+  {n:294,e:"efficient",j:"効率的な、有能な",l:1},
+  {n:295,e:"stir",j:"かき混ぜる、動かす、奮起させる、騒ぎ",l:1},
+  {n:296,e:"tear",j:"引き裂く、裂ける、涙",l:1},
+  {n:297,e:"physical",j:"身体の、肉体の、物質の、物理的な",l:1},
+  {n:298,e:"naked",j:"裸の、むき出しの",l:1},
+  {n:299,e:"fatigue",j:"疲労、疲れ",l:1},
+  {n:300,e:"exhaustion",j:"疲労困憊、消耗、枯渇",l:1},
+  {n:380,e:"argument",j:"議論,口論,論争,主張,論拠,理由,(動詞)議論する,論じる,主張する,[argument for/against A] Aに対する賛成/反対の議論",l:2},
+  {n:381,e:"assertion",j:"主張,断言,(権利などの)行使,(動詞)assert:～を主張する,断言する",l:2},
+  {n:382,e:"speculation",j:"推測,憶測,思索,投機,(動詞)speculate:思索する,推測する,投機する,[speculate on/about A] Aについて思索する",l:2},
+  {n:383,e:"concept",j:"概念,観念,基本的な考え",l:2},
+  {n:384,e:"consciousness",j:"意識,自覚,正気,(集合的に)考え,(形容詞)conscious:意識している,気づいている,[be conscious of A] Aを意識している・気づいている",l:2},
+  {n:385,e:"perception",j:"知覚,認識,理解,見方,(動詞)perceive:～を知覚する,～に気づく,～を理解する,～と見なす,[perceive A as B] AをBと見なす",l:2},
+  {n:386,e:"picture",j:"絵,写真,心に描くこと,想像,状況,(動詞)～を心に描く,想像する,～を描写する",l:2},
+  {n:387,e:"portray",j:"描写する,描く,～の役を演じる",l:2},
+  {n:388,e:"celebrate",j:"祝う,称賛する,(儀式などを)執り行う",l:2},
+  {n:389,e:"perceive",j:"知覚する,気づく,理解する,～と見なす,[perceive A as B] AをBと見なす",l:2},
+  {n:390,e:"merge",j:"合併する,融合する,合流する,溶け込む,[merge with A] Aと合併する,[merge into A] Aに合流する",l:2},
+  {n:391,e:"proposition",j:"提案,提示,主張,命題,(動詞)～に(わいせつな)提案をする",l:2},
+  {n:392,e:"assumption",j:"仮定,想定,憶測,(責任・任務などを)引き受けること,(動詞)assume:～を当然のことと思う,～と仮定する,(責任・任務)を引き受ける,(態度・表情)をとる",l:2},
+  {n:393,e:"hypothesis",j:"仮説,仮定,(動詞)hypothesize:仮説を立てる,～と仮定する",l:2},
+  {n:394,e:"implication",j:"含意,言外の意味,影響,結果,関わり合い,(動詞)imply:～を暗に意味する,ほのめかす",l:2},
+  {n:395,e:"commitment",j:"献身,約束,公約,責任,関与,(動詞)commit:(罪など)を犯す,～を委ねる,～を約束する,～を収監する,[commit to A] Aに献身する,Aを約束する",l:2},
+  {n:396,e:"utilize",j:"利用する,活用する,有効に利用する,(名詞)utilization:利用,活用",l:2},
+  {n:397,e:"deposit",j:"預ける,預金,手付金,内金,保証金,堆積物,(動詞)～を預ける,～を堆積させる",l:2},
+  {n:398,e:"pursue",j:"追求する,追いかける,続ける,従事する",l:2},
+  {n:399,e:"install",j:"設置する,導入する,インストールする,就任させる,(名詞)installation:設置,導入,就任",l:2},
+  {n:400,e:"negotiate",j:"交渉する,取り決める,(困難など)をうまく乗り越える,[negotiate with A] Aと交渉する",l:2},
+  {n:401,e:"scribble",j:"走り書きする,殴り書きする,落書きする,(名詞)走り書き,殴り書き,落書き",l:2},
+  {n:402,e:"inscribe",j:"刻む,記す,書き込む,(心に)刻み込む,(名詞)inscription:碑文,銘",l:2},
+  {n:403,e:"distinction",j:"区別,差異,相違,特質,優秀性,(形容詞)distinct:明らかに異なる,はっきりした,明瞭な",l:2},
+  {n:404,e:"consequence",j:"結果,影響,重要性,[in consequence of A] Aの結果として",l:2},
+  {n:405,e:"criticism",j:"批判,非難,批評,評論,(動詞)criticize:～を批判する,非難する,～を批評する",l:2},
+  {n:406,e:"foundation",j:"基盤,基礎,土台,財団,設立,(化粧品の)ファンデーション,(動詞)found:～を設立する,～の基礎を築く",l:2},
+  {n:407,e:"utterance",j:"発言,発話,口に出すこと,(動詞)utter:(言葉)を発する,言う",l:2},
+  {n:408,e:"adjustment",j:"調整,調節,適応,順応,(動詞)adjust:～を調整する,調節する,～に適応する,順応する,[adjust to A] Aに適応する",l:2},
+  {n:409,e:"controversy",j:"論争,議論,(形容詞)controversial:論争の的となる,物議を醸す",l:2},
+  {n:410,e:"participation",j:"参加,関与,(動詞)participate:参加する,関与する,[participate in A] Aに参加する",l:2},
+  {n:411,e:"cooperation",j:"協力,協同,(動詞)cooperate:協力する,協同する,[cooperate with A] Aと協力する",l:2},
+  {n:412,e:"collaboration",j:"協力,協同,共同作業,共同研究,(動詞)collaborate:協力する,共同して作業する,[collaborate with A on B] BについてAと協力する",l:2},
+  {n:413,e:"contribution",j:"貢献,寄付,寄稿,(動詞)contribute:貢献する,寄付する,寄稿する,[contribute to A] Aに貢献する,Aの一因となる",l:2},
+  {n:414,e:"adherence",j:"固守,執着,順守,(動詞)adhere:固執する,くっつく,[adhere to A] Aに固執する,Aを順守する",l:2},
+  {n:415,e:"expectation",j:"期待,予想,見込み,(動詞)expect:～を期待する,～を予期する,～だろうと思う",l:2},
+  {n:416,e:"prospect",j:"見込み,見通し,展望,可能性,(動詞)～を探鉱する,有望な候補者を探す",l:2},
+  {n:417,e:"perspective",j:"視点,見方,考え方,大局観,遠近法",l:2},
+  {n:418,e:"accuracy",j:"正確さ,精度,(形容詞)accurate:正確な,精密な",l:2},
+  {n:419,e:"adequacy",j:"妥当性,適切さ,十分であること,(形容詞)adequate:十分な,適切な",l:2},
+  {n:420,e:"validity",j:"妥当性,有効性,(形容詞)valid:妥当な,有効な,根拠のある",l:2},
+  {n:421,e:"analogy",j:"類推,類似,たとえ話",l:2},
+  {n:422,e:"dedication",j:"献身,専念,(動詞)dedicate:～を捧げる,[dedicate A to B] AをBに捧げる",l:2},
+  {n:423,e:"devotion",j:"献身,愛情,専念,(動詞)devote:～を捧げる,[devote A to B] AをBに捧げる",l:2},
+  {n:424,e:"credential",j:"資格,経歴,信任状",l:2},
+  {n:425,e:"declaration",j:"宣言,布告,申告,(動詞)declare:～を宣言する,布告する,申告する",l:2},
+  {n:426,e:"sanction",j:"制裁,認可,許可,(動詞)～を認可する,～に制裁を加える",l:2},
+  {n:427,e:"agriculture",j:"農業,(形容詞)agricultural:農業の",l:2},
+  {n:428,e:"methodology",j:"方法論,手順",l:2},
+  {n:429,e:"improvement",j:"改善,改良,向上,(動詞)improve:～を改善する,改良する,向上する",l:2},
+  {n:430,e:"procedure",j:"手順、手続き、順序、(一連の)措置、(訴訟・議事などの)手続き、(医学)処置、(コンピュータ)プログラミング)手続き",l:2},
+  {n:431,e:"apparently",j:"明らかに、見たところ、どうやら～らしい、見た目には",l:2},
+  {n:432,e:"seemingly",j:"一見したところ、見たところは、うわべは",l:2},
+  {n:433,e:"assuredly",j:"確実に、確かに、自信をもって",l:2},
+  {n:434,e:"evidently",j:"明らかに、明白に、証拠があって",l:2},
+  {n:435,e:"precisely",j:"正確に、精密に、ちょうど、まさしく",l:2},
+  {n:436,e:"incredibly",j:"信じられないほど、驚くほど、ものすごく",l:2},
+  {n:437,e:"inevitably",j:"必然的に、避けられず、必ず",l:2},
+  {n:438,e:"ideally",j:"理想的には、理想を言えば",l:2},
+  {n:439,e:"peasant",j:"農民、小作人、いなか者",l:2},
+  {n:440,e:"irrigation",j:"灌漑、水を引くこと",l:2},
+  {n:441,e:"fabric",j:"布、織物、構造、組織、(社会などの)基本構造",l:2},
+  {n:442,e:"textile",j:"繊維、織物",l:2},
+  {n:443,e:"hatchet",j:"手おの",l:2},
+  {n:444,e:"apparatus",j:"装置、器具、(身体の)器官、(政治上の)機構",l:2},
+  {n:445,e:"vessel",j:"船、容器、(血液などを通す)管、血管",l:2},
+  {n:446,e:"tribe",j:"部族、種族",l:2},
+  {n:447,e:"ethnicity",j:"民族性、民族意識",l:2},
+  {n:448,e:"minority",j:"少数派、少数民族、未成年",l:2},
+  {n:449,e:"diversity",j:"多様性、相違点",l:2},
+  {n:450,e:"multitude",j:"多数、群衆、大衆",l:2},
+  {n:451,e:"refuge",j:"避難、保護、避難所",l:2},
+  {n:452,e:"priority",j:"優先、優先事項、優先権",l:2},
+  {n:453,e:"indulgence",j:"甘やかし、道楽、寛大さ",l:2},
+  {n:454,e:"seniority",j:"年長、年功、先任",l:2},
+  {n:455,e:"morbidity",j:"病的な状態、罹患率、不健全",l:2},
+  {n:456,e:"chaos",j:"混沌、無秩序、大混乱",l:2},
+  {n:457,e:"phase",j:"段階、局面、(月の)相",l:2},
+  {n:458,e:"rage",j:"激怒、猛威、熱狂",l:2},
+  {n:459,e:"conflict",j:"紛争、対立、衝突、葛藤",l:2},
+  {n:460,e:"tolerance",j:"寛容、忍耐、耐性",l:2},
+  {n:461,e:"behavior",j:"行動、振る舞い、態度",l:2},
+  {n:462,e:"interaction",j:"相互作用、交流、やりとり",l:2},
+  {n:463,e:"philosopher",j:"哲学者、賢人",l:2},
+  {n:464,e:"psychologist",j:"心理学者",l:2},
+  {n:465,e:"architect",j:"建築家、設計者",l:2},
+  {n:466,e:"critic",j:"批評家、評論家",l:2},
+  {n:467,e:"celebrity",j:"有名人、名声",l:2},
+  {n:468,e:"decisive",j:"決定的な、断固とした",l:2},
+  {n:469,e:"crucial",j:"極めて重要な、決定的な",l:2},
+  {n:470,e:"indispensable",j:"不可欠な、絶対に必要な",l:2},
+  {n:471,e:"inevitable",j:"避けられない、必然的な",l:2},
+  {n:472,e:"trivial",j:"些細な、つまらない、平凡な",l:2},
+  {n:473,e:"vague",j:"漠然とした、曖昧な、不明確な",l:2},
+  {n:474,e:"immigrant",j:"(外国からの)移民",l:2},
+  {n:475,e:"accountant",j:"会計士、会計係",l:2},
+  {n:476,e:"profit",j:"利益、儲け、得",l:2},
+  {n:477,e:"attorney",j:"弁護士、代理人",l:2},
+  {n:478,e:"influence",j:"影響、影響力、感化",l:2},
+  {n:479,e:"affordable",j:"手頃な価格の、入手可能な",l:2},
+  {n:480,e:"profitable",j:"(形) 利益のある、儲かる、有益な、ためになる",l:2},
+  {n:481,e:"obtainable",j:"(形) 入手可能な、得られる",l:2},
+  {n:482,e:"accessible",j:"(形) 利用しやすい、近づきやすい、入手しやすい、理解しやすい、[accessible to] ～にとって利用しやすい",l:2},
+  {n:483,e:"adaptive",j:"(形) 適応力のある、適応性の、順応性の",l:2},
+  {n:484,e:"conceivable",j:"(形) 考えられる、想像できる限りの",l:2},
+  {n:485,e:"comprehensive",j:"(形) 包括的な、総合的な、理解力のある",l:2},
+  {n:486,e:"graduate",j:"(名) 卒業生、(動) 卒業する、[graduate from] ～を卒業する",l:2},
+  {n:487,e:"peer",j:"(名) 同僚、同等の人、貴族、(動) じっと見る",l:2},
+  {n:488,e:"trafficker",j:"(名) 密売人、不正商人",l:2},
+  {n:489,e:"eccentric",j:"(形) 風変わりな、常軌を逸した、(名) 変人、奇人",l:2},
+  {n:490,e:"weirdo",j:"(名) 変人、奇人",l:2},
+  {n:491,e:"fatigue",j:"(名) 疲労、倦怠、(動) ～を疲れさせる",l:2},
+  {n:492,e:"reward",j:"(名) 報酬、ほうび、報い、(動) ～に報いる、～に報酬を与える",l:2},
+  {n:493,e:"tyranny",j:"(名) 暴政、圧政、専制政治",l:2},
+  {n:494,e:"wreck",j:"(名) 難破船、残骸、破滅、(動) ～を難破させる、～を破壊する",l:2},
+  {n:495,e:"relic",j:"(名) 遺物、遺跡、聖遺物、形見",l:2},
+  {n:496,e:"consciously",j:"(副) 意識的に、自覚して",l:2},
+  {n:497,e:"competitively",j:"(副) 競争的に、競争力をもって",l:2},
+  {n:498,e:"vividly",j:"(副) 鮮明に、生き生きと、ありありと",l:2},
+  {n:499,e:"deliberately",j:"(副) 故意に、わざと、慎重に、ゆっくりと",l:2},
+  {n:500,e:"frantically",j:"(副) 必死に、狂ったように、大急ぎで",l:2},
+  {n:501,e:"literally",j:"(副) 文字通りに、逐語的に、まさしく、本当に",l:2},
+  {n:502,e:"suspiciously",j:"(副) 疑わしげに、怪しんで",l:2},
+  {n:503,e:"ideologically",j:"(副) イデオロギー的に、観念形態上",l:2},
+  {n:504,e:"abandon",j:"(動) 放棄する、捨てる、見捨てる、(名) 思うまま、奔放",l:2},
+  {n:505,e:"consume",j:"(動) 消費する、使い果たす、食べる、飲む、(火事が)～を焼き尽くす",l:2},
+  {n:506,e:"exhaust",j:"(動) ～を使い果たす、～を疲れ果てさせる、(名) 排気ガス、排気",l:2},
+  {n:507,e:"collapse",j:"(動) 崩壊する、倒れる、卒倒する、(価格などが)暴落する、(名) 崩壊、倒壊、衰弱",l:2},
+  {n:508,e:"envy",j:"(名) 羨望、ねたみ、嫉妬、(動) ～を羨む、～をねたむ",l:2},
+  {n:509,e:"insult",j:"(名) 侮辱、無礼、(動) ～を侮辱する",l:2},
+  {n:510,e:"humiliation",j:"(名) 屈辱、恥、不面目",l:2},
+  {n:511,e:"indignity",j:"(名) 侮辱、軽蔑、屈辱",l:2},
+  {n:512,e:"outrage",j:"(名) 激怒、憤慨、暴行、非道な行為、(動) ～を激怒させる",l:2},
+  {n:513,e:"conceit",j:"(名) うぬぼれ、自負、思い上がり",l:2},
+  {n:514,e:"bruise",j:"(名) 打撲傷、あざ、(果物などの)傷、(動) ～に打撲傷を負わせる、(感情を)傷つける",l:2},
+  {n:515,e:"eliminate",j:"(動) ～を排除する、除去する、削除する、(競技で)～を敗退させる",l:2},
+  {n:516,e:"decline",j:"(動) 衰退する、減少する、断る、(緩やかに)傾斜する、(名) 衰退、減少、下落",l:2},
+  {n:517,e:"lessen",j:"(動) ～を減らす、少なくする、和らげる、弱まる",l:2},
+  {n:518,e:"diminish",j:"(動) 減少する、小さくなる、～を減らす、(重要性などを)低下させる",l:2},
+  {n:519,e:"genetic",j:"(形) 遺伝の、遺伝子の、発生の",l:2},
+  {n:520,e:"statistical",j:"(形) 統計の、統計上の、統計学的な",l:2},
+  {n:521,e:"arithmetic",j:"(名) 算数、計算、(形) 算数の、計算の",l:2},
+  {n:522,e:"reproductive",j:"(形) 生殖の、繁殖の、複製の",l:2},
+  {n:523,e:"excessive",j:"(形) 過度の、法外な、極端な",l:2},
+  {n:524,e:"surplus",j:"(名) 余剰、過剰、黒字、(形) 余剰の、過剰な",l:2},
+  {n:525,e:"transient",j:"(形) 一時的な、束の間の、はかない、(名) 短期滞在者",l:2},
+  {n:526,e:"insignificant",j:"(形) 取るに足らない、重要でない、無意味な",l:2},
+  {n:527,e:"obsessive",j:"(形) 強迫観念にとらわれた、執拗な、(名) 強迫観念を持つ人",l:2},
+  {n:528,e:"pregnant",j:"(形) 妊娠した、(意味・可能性などを)含んだ、意味深い",l:2},
+  {n:529,e:"alternative",j:"(名) 代案、選択肢、二者択一、(形) 代わりの、代替の、型にはまらない",l:2},
+  {n:530,e:"eclectic",j:"折衷的な、多様な要素を取り入れた、取捨選択する",l:2},
+  {n:531,e:"subtle",j:"微妙な、繊細な、巧妙な、かすかな、難解な",l:2},
+  {n:532,e:"dominant",j:"支配的な、優勢な、主要な、卓越した",l:2},
+  {n:533,e:"thrifty",j:"倹約な、節約する、経済的な",l:2},
+  {n:534,e:"incessant",j:"絶え間ない、断続的でない、しきりに続く",l:2},
+  {n:535,e:"detailed",j:"詳細な、綿密な、細部にわたる",l:2},
+  {n:536,e:"consistent",j:"一貫した、矛盾のない、堅実な、安定した",l:2},
+  {n:537,e:"insight",j:"洞察、見識、理解力、直感的理解",l:2},
+  {n:538,e:"intuition",j:"直感、直観力、直感的認識",l:2},
+  {n:539,e:"prejudice",j:"偏見、先入観、損害、害悪",l:2},
+  {n:540,e:"bias",j:"偏見、先入観、傾向、偏向",l:2},
+  {n:541,e:"ignorance",j:"無知、無理解、無学",l:2},
+  {n:542,e:"discrimination",j:"差別、識別、区別、判別",l:2},
+  {n:543,e:"previously",j:"以前に、前もって、かつて",l:2},
+  {n:544,e:"simultaneously",j:"同時に、一斉に",l:2},
+  {n:545,e:"subsequently",j:"その後に、次に、続いて",l:2},
+  {n:546,e:"spontaneously",j:"自発的に、自然に、無意識に",l:2},
+  {n:547,e:"unavoidable",j:"避けられない、必然的な、免れない",l:2},
+  {n:548,e:"unreasonable",j:"不合理な、無理な、理不尽な",l:2},
+  {n:549,e:"unreliable",j:"信頼できない、不確かな、当てにならない",l:2},
+  {n:550,e:"unsolvable",j:"解決不可能な、解けない",l:2},
+  {n:551,e:"unfashionable",j:"流行遅れの、時代遅れの、古風な",l:2},
+  {n:552,e:"unpredictable",j:"予測できない、予知不可能な、変わりやすい",l:2},
+  {n:553,e:"unexpected",j:"予期しない、思いがけない、不意の",l:2},
+  {n:554,e:"unprecedented",j:"前例のない、空前の、未曾有の",l:2},
+  {n:555,e:"temporarily",j:"一時的に、仮に、つかの間",l:2},
+  {n:556,e:"urgently",j:"緊急に、切迫して、至急",l:2},
+  {n:557,e:"eventually",j:"最終的に、結局、ついに",l:2},
+  {n:558,e:"incidentally",j:"ちなみに、偶然に、付随して",l:2},
+  {n:559,e:"abruptly",j:"突然に、不意に、ぶっきらぼうに",l:2},
+  {n:560,e:"spur",j:"刺激、拍車、促進する、駆り立てる",l:2},
+  {n:561,e:"trigger",j:"引き金、きっかけ、誘発する",l:2},
+  {n:562,e:"firing",j:"発火、発射、解雇",l:2},
+  {n:563,e:"motive",j:"動機、目的、理由",l:2},
+  {n:564,e:"incentive",j:"動機づけ、奨励、誘因、刺激",l:2},
+  {n:565,e:"token",j:"しるし、証拠、象徴、代用貨幣",l:2},
+  {n:566,e:"annually",j:"毎年、年に一度",l:2},
+  {n:567,e:"independently",j:"独立して、自立して、単独で",l:2},
+  {n:568,e:"swiftly",j:"迅速に、素早く、即座に",l:2},
+  {n:569,e:"repeatedly",j:"繰り返し、何度も",l:2},
+  {n:570,e:"tragic",j:"悲劇的な、悲惨な、惨めな",l:2},
+  {n:571,e:"ridiculous",j:"ばかげた、滑稽な、馬鹿らしい",l:2},
+  {n:572,e:"occupied",j:"忙しい、占領された、使用中の",l:2},
+  {n:573,e:"substantial",j:"かなりの、実質的な、重要な、堅固な",l:2},
+  {n:574,e:"solitary",j:"孤独な、単独の、唯一の、ひとりの",l:2},
+  {n:575,e:"sanitary",j:"衛生的な、清潔な、公衆衛生の",l:2},
+  {n:576,e:"composite",j:"複合の、合成の、複数から成る",l:2},
+  {n:577,e:"random",j:"無作為の、ランダムな、偶然の",l:2},
+  {n:578,e:"downsizing",j:"人員削減、規模縮小、縮小化",l:2},
+  {n:579,e:"downside",j:"欠点、マイナス面、不利な点",l:2},
+  {n:580,e:"downfall",j:"没落、崩壊、失脚、大雨",l:2},
+  {n:581,e:"download",j:"ダウンロードする、受信する",l:2},
+  {n:582,e:"downtrodden",j:"虐げられた、踏みにじられた",l:2},
+  {n:583,e:"self-awareness",j:"自己認識、自覚",l:2},
+  {n:584,e:"self-esteem",j:"自尊心、自己肯定感",l:2},
+  {n:585,e:"self-conscious",j:"自意識過剰な、人目を気にする、内気な",l:2},
+  {n:586,e:"self-taught",j:"独学の",l:2},
+  {n:587,e:"self-sufficient",j:"自給自足の、自立した",l:2},
+  {n:588,e:"self-limiting",j:"自己制限的な、自己限定的な",l:2},
+  {n:589,e:"self-appointed",j:"自称の、独善的な",l:2},
+  {n:590,e:"transform",j:"(〜を)変形させる、一変させる、(〜に)変圧する",l:2},
+  {n:591,e:"convert",j:"(〜を)変換する、転換する、改宗させる、(〜に)転向する",l:2},
+  {n:592,e:"modify",j:"(〜を)修正する、変更する、緩和する、(文法)修飾する",l:2},
+  {n:593,e:"disguise",j:"(〜を)変装させる、(〜を)偽る、隠す、変装、見せかけ",l:2},
+  {n:594,e:"transmit",j:"(〜を)送る、送信する、伝える、伝染させる、遺伝させる",l:2},
+  {n:595,e:"confirm",j:"(〜を)確認する、確証する、固める",l:2},
+  {n:596,e:"concede",j:"(〜を)(しぶしぶ)認める、譲歩する、(権利などを)与える",l:2},
+  {n:597,e:"acknowledge",j:"(〜を)認める、認知する、(受け取ったことを)知らせる、謝意を表す",l:2},
+  {n:598,e:"verify",j:"(〜が)正しいと証明する、(〜を)検証する、確かめる",l:2},
+  {n:599,e:"justify",j:"(〜を)正当化する、弁明する",l:2},
+  {n:600,e:"specify",j:"(〜を)明記する、具体的に指定する",l:2},
+  {n:601,e:"threaten",j:"(〜を)脅かす、脅迫する、(〜の)恐れがある",l:2},
+  {n:602,e:"interrupt",j:"(〜を)中断する、妨げる、遮る",l:2},
+  {n:603,e:"tease",j:"(〜を)からかう、じらす、(動物を)いじめる",l:2},
+  {n:604,e:"bully",j:"(〜を)いじめる、脅す、いじめっ子",l:2},
+  {n:605,e:"torture",j:"(〜を)拷問にかける、ひどく苦しめる、拷問、激しい苦痛",l:2},
+  {n:606,e:"stun",j:"(〜を)気絶させる、茫然とさせる、驚かせる",l:2},
+  {n:607,e:"cease",j:"(〜を)やめる、中止する、終わる、停止",l:2},
+  {n:608,e:"erase",j:"(〜を)消す、消去する、削除する",l:2},
+  {n:609,e:"halt",j:"(〜を)停止させる、中断させる、止まる、停止、中断",l:2},
+  {n:610,e:"discern",j:"(〜を)見分ける、識別する、理解する",l:2},
+  {n:611,e:"disrupt",j:"(〜を)混乱させる、中断させる、分裂させる",l:2},
+  {n:612,e:"distort",j:"(〜を)歪める、歪曲する",l:2},
+  {n:613,e:"perish",j:"(非業の)死を遂げる、滅びる、腐る",l:2},
+  {n:614,e:"slaughter",j:"(〜を)虐殺する、(動物を)屠殺する、虐殺、屠殺",l:2},
+  {n:615,e:"smuggle",j:"(〜を)密輸する",l:2},
+  {n:616,e:"abduct",j:"(〜を)誘拐する",l:2},
+  {n:617,e:"flee",j:"(〜から)逃げる、逃亡する",l:2},
+  {n:618,e:"evolutionary",j:"進化の、進化的な",l:2},
+  {n:619,e:"instinctive",j:"本能的な、直感的な",l:2},
+  {n:620,e:"extinct",j:"絶滅した、(火などが)消えた",l:2},
+  {n:621,e:"ecological",j:"生態学の、生態学的な、環境に優しい",l:2},
+  {n:622,e:"organic",j:"有機の、有機栽培の、組織的な、根本的な",l:2},
+  {n:623,e:"mammalian",j:"哺乳類の、哺乳動物の",l:2},
+  {n:624,e:"duplicate",j:"(〜を)複製する、複写する、重複した、複製の、複製、写し",l:2},
+  {n:625,e:"assert",j:"(〜を)主張する、断言する",l:2},
+  {n:626,e:"affirm",j:"(〜を)肯定する、確認する、断言する",l:2},
+  {n:627,e:"maintain",j:"(〜を)維持する、整備する、主張する、養う",l:2},
+  {n:628,e:"exaggerate",j:"(〜を)誇張する、大げさに言う",l:2},
+  {n:629,e:"sustain",j:"(〜を)維持する、持続させる、支える、(被害などを)受ける",l:2},
+  {n:630,e:"suffering",j:"苦しみ、苦痛、受難、苦悩",l:2},
+  {n:631,e:"disaster",j:"災害、天災、大惨事、(計画などの)完全な失敗",l:2},
+  {n:632,e:"calamity",j:"災難、大災害、惨事、不幸、苦難",l:2},
+  {n:633,e:"reverse",j:"(名)逆、反対、敗北、不運 (動)逆転させる、覆す、取り消す (形)逆の、反対の",l:2},
+  {n:634,e:"starvation",j:"飢餓、餓死、(比喩的に)渇望",l:2},
+  {n:635,e:"ostracism",j:"(古代ギリシャの)陶片追放、(社会からの)排斥、追放",l:2},
+  {n:636,e:"expose",j:"さらす、暴露する、陳列する、(写真)露出させる、[expose A to B] AをBにさらす",l:2},
+  {n:637,e:"detect",j:"検出する、発見する、見抜く",l:2},
+  {n:638,e:"launch",j:"(ロケットなどを)発射する、(事業などを)開始する、(船を)進水させる、(製品を)発売する",l:2},
+  {n:639,e:"scatter",j:"散らばる、まき散らす、散乱させる",l:2},
+  {n:640,e:"liberate",j:"解放する、自由にする、[liberate A from B] AをBから解放する",l:2},
+  {n:641,e:"emancipate",j:"解放する、(法的・政治的束縛から)自由にする",l:2},
+  {n:642,e:"interference",j:"干渉、妨害、じゃま",l:2},
+  {n:643,e:"administration",j:"管理、運営、経営、行政、政府、(特に米国の)政権、薬の投与",l:2},
+  {n:644,e:"intervention",j:"介入、干渉、仲裁",l:2},
+  {n:645,e:"constraint",j:"制約、束縛、強制、遠慮",l:2},
+  {n:646,e:"prosecution",j:"起訴、訴追、遂行、実行、(the prosecutionで)検察側",l:2},
+  {n:647,e:"legislation",j:"法律、立法、法制",l:2},
+  {n:648,e:"emerge",j:"現れる、出現する、(問題などが)持ち上がる、(事実などが)明らかになる、[emerge from] ～から現れる・抜け出す",l:2},
+  {n:649,e:"elicit",j:"(情報・反応などを)引き出す、誘い出す",l:2},
+  {n:650,e:"disclose",j:"開示する、公開する、暴露する、明らかにする",l:2},
+  {n:651,e:"issue",j:"(名)問題、論点、(雑誌などの)号、発行、結果 (動)発行する、発給する、公表する、[take issue with] ～に異議を唱える",l:2},
+  {n:652,e:"immigrate",j:"(他国から)移住する",l:2},
+  {n:653,e:"shrink",j:"縮む、減少する、しりごみする、[shrink from] ～を嫌って避ける、～にしりごみする",l:2},
+  {n:654,e:"deficit",j:"赤字、不足、欠損",l:2},
+  {n:655,e:"subsidy",j:"補助金、助成金",l:2},
+  {n:656,e:"monopoly",j:"独占、専売、独占企業",l:2},
+  {n:657,e:"concession",j:"譲歩、容認、(政府から与えられる)利権、権利",l:2},
+  {n:658,e:"yield",j:"(動)産出する、生み出す、譲る、屈する (名)産出量、収穫高、利回り",l:2},
+  {n:659,e:"devise",j:"考案する、工夫する、発明する",l:2},
+  {n:660,e:"inherit",j:"相続する、受け継ぐ、遺伝する",l:2},
+  {n:661,e:"reap",j:"刈り取る、収穫する、(報酬・利益などを)得る",l:2},
+  {n:662,e:"prolong",j:"延長する、長引かせる",l:2},
+  {n:663,e:"guarantee",j:"(動)保証する、請け合う (名)保証、保証書",l:2},
+  {n:664,e:"render",j:"～を…にする、与える、提供する、表現する、翻訳する",l:2},
+  {n:665,e:"restore",j:"回復する、修復する、復元する、返還する",l:2},
+  {n:666,e:"provoke",j:"挑発する、怒らせる、(感情・反応を)引き起こす、誘発する",l:2},
+  {n:667,e:"evoke",j:"(記憶・感情などを)呼び起こす、喚起する",l:2},
+  {n:668,e:"revive",j:"復活させる、生き返らせる、(景気などを)回復させる、蘇る",l:2},
+  {n:669,e:"pulsate",j:"脈打つ、鼓動する、振動する",l:2},
+  {n:670,e:"compensate",j:"補償する、埋め合わせる、償う、[compensate for] ～の埋め合わせをする",l:2},
+  {n:671,e:"constitute",j:"構成する、～とみなされる、設立する",l:2},
+  {n:672,e:"dedicate",j:"捧げる、専念する、献身する、[dedicate A to B] AをBに捧げる",l:2},
+  {n:673,e:"accommodate",j:"収容する、宿泊させる、適応させる、順応する、(要求などを)受け入れる",l:2},
+  {n:674,e:"incorporate",j:"組み込む、合体させる、法人化する、[incorporate A into B] AをBに組み込む",l:2},
+  {n:675,e:"manipulate",j:"(巧みに)操作する、操る、改ざんする",l:2},
+  {n:676,e:"irritable",j:"怒りっぽい、短気な、過敏な",l:2},
+  {n:677,e:"touchy",j:"神経質な、怒りやすい、扱いにくい、デリケートな",l:2},
+  {n:678,e:"horrible",j:"恐ろしい、ひどい、実にいやな",l:2},
+  {n:679,e:"depressed",j:"落ち込んだ、意気消沈した、不景気の、不況の",l:2},
+  {n:680,e:"inquire",j:"尋ねる、問い合わせる、調査する、[inquire about/after] ～について尋ねる、[inquire into] ～を調査する",l:2},
+  {n:681,e:"interrogate",j:"尋問する、問いただす",l:2},
+  {n:682,e:"mention",j:"～に言及する、～を口にする、言及、記載",l:2},
+  {n:683,e:"absorb",j:"吸収する、夢中にさせる、併合する",l:2},
+  {n:684,e:"ban",j:"禁止する、禁止令",l:2},
+  {n:685,e:"sue",j:"～を訴える、告訴する、[sue for] ～を求めて訴訟を起こす",l:2},
+  {n:686,e:"warrant",j:"～を正当化する、～を保証する、令状、根拠",l:2},
+  {n:687,e:"enroll",j:"入学する、登録する、入会させる",l:2},
+  {n:688,e:"distressed",j:"苦悩した、困窮した、悩んでいる",l:2},
+  {n:689,e:"trembling",j:"震えている、おののいている",l:2},
+  {n:690,e:"shuddering",j:"身震いする、ぞっとする",l:2},
+  {n:691,e:"dismal",j:"陰気な、惨めな、憂鬱な",l:2},
+  {n:692,e:"preservation",j:"保存、保護、維持",l:2},
+  {n:693,e:"conservation",j:"（環境・資源などの）保護、保存、維持",l:2},
+  {n:694,e:"fossil",j:"化石、時代遅れの人・物",l:2},
+  {n:695,e:"hydrogen",j:"水素",l:2},
+  {n:696,e:"erosion",j:"浸食、侵食、衰退",l:2},
+  {n:697,e:"reptile",j:"爬虫類、卑劣な人",l:2},
+  {n:698,e:"fluid",j:"液体、流体、流動的な、変わりやすい",l:2},
+  {n:699,e:"synthesis",j:"合成、統合、総合",l:2},
+  {n:700,e:"proliferation",j:"拡散、増殖、急増",l:2},
+  {n:701,e:"distribution",j:"分配、流通、分布、配置",l:2},
+  {n:702,e:"exploitation",j:"開発、開拓、搾取",l:2},
+  {n:703,e:"acceleration",j:"加速、促進",l:2},
+  {n:704,e:"criterion",j:"（判断・評価の）基準、標準 (複数形: criteria)",l:2},
+  {n:705,e:"axiom",j:"公理、自明の理、原理",l:2},
+  {n:706,e:"theorem",j:"定理、法則",l:2},
+  {n:707,e:"doctrine",j:"教義、主義、学説、基本方針",l:2},
+  {n:708,e:"definition",j:"定義、解像度",l:2},
+  {n:709,e:"contradiction",j:"矛盾、否定、反対の主張",l:2},
+  {n:710,e:"evaluation",j:"評価、査定、鑑定",l:2},
+  {n:711,e:"emphasis",j:"強調、重視、重点",l:2},
+  {n:712,e:"exaggeration",j:"誇張、大げさな表現",l:2},
+  {n:713,e:"alienation",j:"疎外、疎遠、離反",l:2},
+  {n:714,e:"confusion",j:"混乱、混同、当惑",l:2},
+  {n:715,e:"turbulence",j:"乱気流、騒乱、混乱",l:2},
+  {n:716,e:"femininity",j:"女性らしさ、女らしさ",l:2},
+  {n:717,e:"maturity",j:"成熟、満期、完成",l:2},
+  {n:718,e:"harassment",j:"嫌がらせ、ハラスメント、悩ますこと",l:2},
+  {n:719,e:"spouse",j:"配偶者",l:2},
+  {n:720,e:"abortion",j:"妊娠中絶、失敗",l:2},
+  {n:721,e:"divorce",j:"離婚、分離",l:2},
+  {n:722,e:"intrinsic",j:"本質的な、固有の、内在的な",l:2},
+  {n:723,e:"influential",j:"影響力のある、有力な",l:2},
+  {n:724,e:"devastating",j:"壊滅的な、破壊的な、圧倒的な",l:2},
+  {n:725,e:"zealous",j:"熱心な、熱狂的な",l:2},
+  {n:726,e:"utterly",j:"全く、完全に",l:2},
+  {n:727,e:"relatively",j:"比較的、相対的に",l:2},
+  {n:728,e:"remarkably",j:"著しく、驚くほど、非常に",l:2},
+  {n:729,e:"virtually",j:"事実上、ほぼ、実質的に",l:2},
+  {n:730,e:"definitely",j:"確実に、間違いなく、絶対に、明確に",l:2},
+  {n:731,e:"extremely",j:"極めて、非常に、極度に",l:2},
+  {n:732,e:"comparatively",j:"比較的、わりと",l:2},
+  {n:733,e:"alert",j:"警戒した、注意深い、機敏な、警告する、警報",l:2},
+  {n:734,e:"profound",j:"深い、深遠な、心からの、重大な",l:2},
+  {n:735,e:"rational",j:"合理的な、理性的な、道理をわきまえた",l:2},
+  {n:736,e:"deliberate",j:"意図的な、計画的な、慎重な、審議する、熟考する",l:2},
+  {n:857,e:"conservative",j:"保守的な、控えめな、地味な",l:3},
+  {n:858,e:"aggressive",j:"攻撃的な、積極的な、意欲的な",l:3},
+  {n:859,e:"optimistic",j:"楽観的な、楽天的な",l:3},
+  {n:860,e:"pessimistic",j:"悲観的な、厭世的な",l:3},
+  {n:861,e:"cynical",j:"皮肉な、冷笑的な、ひねくれた",l:3},
+  {n:862,e:"skeptical",j:"懐疑的な、疑い深い",l:3},
+  {n:863,e:"enthusiastic",j:"熱狂的な、熱心な、[enthusiastic about/over] ～に熱中している",l:3},
+  {n:864,e:"furious",j:"激怒した、猛烈な",l:3},
+  {n:865,e:"drastic",j:"抜本的な、思い切った、徹底的な",l:3},
+  {n:866,e:"tremendous",j:"途方もない、巨大な、すさまじい",l:3},
+  {n:867,e:"magnificent",j:"壮大な、素晴らしい、見事な",l:3},
+  {n:868,e:"extravagant",j:"贅沢な、法外な、無駄遣いな",l:3},
+  {n:869,e:"accompaniment",j:"伴奏、付随物、添え物",l:3},
+  {n:870,e:"convention",j:"慣習、しきたり、条約、協定、大会、総会",l:3},
+  {n:871,e:"coincidence",j:"偶然の一致、同時発生",l:3},
+  {n:872,e:"counterpart",j:"対応するもの、同等の人、対の片方",l:3},
+  {n:873,e:"synonym",j:"同義語、類義語",l:3},
+  {n:874,e:"considerably",j:"かなり、相当に",l:3},
+  {n:875,e:"significantly",j:"著しく、大幅に、意味ありげに",l:3},
+  {n:876,e:"extraordinarily",j:"異常に、並外れて、非常に",l:3},
+  {n:877,e:"enormously",j:"莫大に、非常に、巨大に",l:3},
+  {n:878,e:"approximately",j:"おおよそ、約、ほぼ",l:3},
+  {n:879,e:"absolutely",j:"絶対に、完全に、全くその通り",l:3},
+  {n:880,e:"ultimately",j:"最終的に、究極的には、結局は",l:3},
+  {n:881,e:"ritual",j:"儀式、典礼、日常の決まり事",l:3},
+  {n:882,e:"mortality",j:"死亡率、死すべき運命、人間の宿命",l:3},
+  {n:883,e:"invasion",j:"侵略、侵入、侵害",l:3},
+  {n:884,e:"dynasty",j:"王朝",l:3},
+  {n:885,e:"empire",j:"帝国",l:3},
+  {n:886,e:"monarchy",j:"君主制、君主国",l:3},
+  {n:887,e:"ideology",j:"イデオロギー、思想、観念形態",l:3},
+  {n:888,e:"insensitive",j:"無神経な、鈍感な、[insensitive to] ～に無頓着な",l:3},
+  {n:889,e:"nasty",j:"不快な、意地悪な、汚い",l:3},
+  {n:890,e:"tedious",j:"退屈な、うんざりする、冗長な",l:3},
+  {n:891,e:"arduous",j:"困難な、骨の折れる、勤勉な",l:3},
+  {n:892,e:"nimble",j:"素早い、機敏な、頭の回転が速い",l:3},
+  {n:893,e:"executive",j:"幹部、重役、経営者、行政官、実行権のある",l:3},
+  {n:894,e:"exposition",j:"説明、解説、博覧会、展示会",l:3},
+  {n:895,e:"expenditure",j:"支出、経費、費用",l:3},
+  {n:896,e:"excursion",j:"遠足、小旅行、脱線",l:3},
+  {n:897,e:"insidious",j:"陰険な、潜行性の、知らぬ間に進行する",l:3},
+  {n:898,e:"dumb",j:"口のきけない、無言の、愚かな",l:3},
+  {n:899,e:"fatal",j:"致命的な、決定的な、運命の",l:3},
+  {n:900,e:"prevalent",j:"普及した、流行している、有力な",l:3},
+  {n:901,e:"distinct",j:"明確な、はっきりした、異なる、別個の",l:3},
+  {n:902,e:"equivalent",j:"同等の、等価の、相当するもの",l:3},
+  {n:903,e:"relevant",j:"関連のある、適切な、妥当な",l:3},
+  {n:904,e:"homogeneous",j:"均質な、同種の",l:3},
+  {n:905,e:"reference",j:"参照、言及、照会、身元保証人、推薦状、[in reference to] ～に関して",l:3},
+  {n:906,e:"imitation",j:"模倣、模造品、偽物",l:3},
+  {n:907,e:"fluorescence",j:"蛍光、蛍光発光（物質が光などを吸収した後に、より長い波長の光を放出する現象）",l:3},
+  {n:908,e:"ornament",j:"装飾、装飾品、（音楽）装飾音、〜を飾る",l:3},
+  {n:909,e:"destination",j:"目的地、行き先、（コンピュータ）宛先",l:3},
+  {n:910,e:"literacy",j:"読み書き能力、識字能力、（特定分野の）知識・能力、リテラシー",l:3},
+  {n:911,e:"emergence",j:"出現、発生、（問題などが）持ち上がること、脱皮",l:3},
+  {n:912,e:"continuity",j:"連続性、継続性、（映画・放送の）コンティニュイティ",l:3},
+  {n:913,e:"sequence",j:"連続、順序、配列、（映画などの）一連のシーン、（数学）数列",l:3},
+  {n:914,e:"currency",j:"通貨、流通、（思想・言葉などの）普及、通用",l:3},
+  {n:915,e:"freight",j:"貨物、貨物輸送、運送料",l:3},
+  {n:916,e:"segregation",j:"分離、隔離、（人種）差別",l:3},
+  {n:917,e:"designation",j:"指定、指名、任命、名称、称号",l:3},
+  {n:918,e:"assassination",j:"暗殺",l:3},
+  {n:919,e:"representative",j:"代表者、代理人、代議士、販売員、（形容詞）代表的な、典型的な、〜を表す",l:3},
+  {n:920,e:"endangerment",j:"危険にさらすこと、危機",l:3},
+  {n:921,e:"promotion",j:"促進、助長、昇進、販売促進",l:3},
+  {n:922,e:"availability",j:"利用可能性、入手可能性、有効性",l:3},
+  {n:923,e:"efficiency",j:"効率、能率",l:3},
+  {n:924,e:"explosion",j:"爆発、急増",l:3},
+  {n:925,e:"fragment",j:"断片、破片、（動詞）〜を粉々にする、分裂する",l:3},
+  {n:926,e:"reflection",j:"反射、反映、熟考、映像、（光・熱などの）反射",l:3},
+  {n:927,e:"transfusion",j:"輸血、注入",l:3},
+  {n:928,e:"ingredient",j:"成分、（料理の）材料、要素",l:3},
+  {n:929,e:"optimism",j:"楽観主義、楽観",l:3},
+  {n:930,e:"pessimism",j:"悲観主義、悲観",l:3},
+  {n:931,e:"militarism",j:"軍国主義",l:3},
+  {n:932,e:"imperialism",j:"帝国主義",l:3},
+  {n:933,e:"triumphalism",j:"勝利至上主義、得意満面",l:3},
+  {n:934,e:"globalism",j:"グローバリズム、地球主義",l:3},
+  {n:935,e:"conservatism",j:"保守主義",l:3},
+  {n:936,e:"liberalism",j:"自由主義",l:3},
+  {n:937,e:"barbarism",j:"野蛮、未開、非文明的行為",l:3},
+  {n:938,e:"spiritualism",j:"精神主義、心霊主義",l:3},
+  {n:939,e:"commercialism",j:"商業主義",l:3},
+  {n:940,e:"define",j:"〜を定義する、（範囲・境界を）定める、〜を明確にする",l:3},
+  {n:941,e:"confine",j:"〜を制限する、〜を閉じ込める、[confine to] 〜に限定する",l:3},
+  {n:942,e:"restrict",j:"〜を制限する、〜を限定する、[restrict to] 〜に制限する",l:3},
+  {n:943,e:"constrict",j:"〜を締め付ける、〜を収縮させる、〜を制約する",l:3},
+  {n:944,e:"prescribe",j:"（薬を）処方する、〜を規定する、〜を指示する",l:3},
+  {n:945,e:"trim",j:"〜を刈り込んできれいにする、〜を削減する、（名詞）手入れ、縁飾り",l:3},
+  {n:946,e:"venture",j:"思い切って〜する、〜を危険にさらす、（名詞）冒険的事業、投機",l:3},
+  {n:947,e:"endeavor",j:"(〜しようと)努力する、試みる、（名詞）努力、試み",l:3},
+  {n:948,e:"strive",j:"(〜を得ようと)努力する、奮闘する、[strive for] 〜のために努力する、[strive against] 〜と戦う",l:3},
+  {n:949,e:"inspire",j:"〜を鼓舞する、〜に霊感を与える、〜を奮起させる",l:3},
+  {n:950,e:"evaluate",j:"〜を評価する、〜を査定する",l:3},
+  {n:951,e:"predict",j:"〜を予測する、〜を予言する",l:3},
+  {n:952,e:"presume",j:"〜を推定する、〜と仮定する、〜を前提とする",l:3},
+  {n:953,e:"anticipate",j:"〜を予期する、〜を期待する、〜に先んじる",l:3},
+  {n:954,e:"foresee",j:"〜を予見する、〜を見越す",l:3},
+  {n:955,e:"speculate",j:"〜を推測する、〜について思索する、投機する、[speculate on] 〜について推測する、[speculate in] 〜に投機する",l:3},
+  {n:956,e:"intensify",j:"〜を強める、〜を激化させる、強まる、激化する",l:3},
+  {n:957,e:"amplify",j:"増幅する、拡大する、詳述する",l:3},
+  {n:958,e:"swell",j:"膨らむ、腫れる、増加する、増大する、(名) 膨張、増大、うねり",l:3},
+  {n:959,e:"reinforce",j:"強化する、補強する、増強する",l:3},
+  {n:960,e:"accelerate",j:"加速する、促進する、早める",l:3},
+  {n:961,e:"hasten",j:"急がせる、促進する、早める、急いで行く",l:3},
+  {n:962,e:"pollute",j:"汚染する、堕落させる",l:3},
+  {n:963,e:"contaminate",j:"汚染する、不純にする",l:3},
+  {n:964,e:"decay",j:"腐敗する、腐る、衰える、(名) 腐敗、衰退、虫歯",l:3},
+  {n:965,e:"accumulate",j:"蓄積する、積み上げる、たまる",l:3},
+  {n:966,e:"mingle",j:"混ざる、混ぜる、交際する、[mingle with] ～と交わる",l:3},
+  {n:967,e:"sterilize",j:"殺菌する、消毒する、不妊にする",l:3},
+  {n:968,e:"infection",j:"感染、伝染病、影響",l:3},
+  {n:969,e:"epidemic",j:"(名) 流行病、伝染病の流行、(形) 流行性の、蔓延している",l:3},
+  {n:970,e:"plague",j:"(名) 疫病、災害、厄介なもの、(動) 悩ます、苦しめる",l:3},
+  {n:971,e:"medication",j:"薬物治療、薬剤、投薬",l:3},
+  {n:972,e:"symptom",j:"症状、兆候、しるし",l:3},
+  {n:973,e:"enchant",j:"魅了する、魔法をかける",l:3},
+  {n:974,e:"addict",j:"(動) 中毒にさせる、夢中にさせる、(名) 中毒者、常用者、ファン",l:3},
+  {n:975,e:"embrace",j:"抱擁する、受け入れる、信奉する、含む",l:3},
+  {n:976,e:"damn",j:"(動) 呪う、非難する、(形) いまいましい、(副) ひどく",l:3},
+  {n:977,e:"impoverish",j:"貧しくする、不毛にする、質を低下させる",l:3},
+  {n:978,e:"paralyze",j:"麻痺させる、無力にする",l:3},
+  {n:979,e:"victim",j:"犠牲者、被害者、えじき",l:3},
+  {n:980,e:"diabetes",j:"糖尿病",l:3},
+  {n:981,e:"obesity",j:"肥満",l:3},
+  {n:982,e:"malnutrition",j:"栄養失調",l:3},
+  {n:983,e:"antibiotic",j:"(名) 抗生物質、(形) 抗生の",l:3},
+  {n:984,e:"malady",j:"病気、慢性的な問題、弊害",l:3},
+  {n:985,e:"attribute",j:"(動) [attribute A to B] AをBのせいにする、AをBに帰する、(名) 属性、特質",l:3},
+  {n:986,e:"ascribe",j:"[ascribe A to B] AをBのせいにする、AをBに帰する",l:3},
+  {n:987,e:"infer",j:"推論する、推察する、[infer from] ～から推論する",l:3},
+  {n:988,e:"deduce",j:"推論する、演繹する、[deduce from] ～から推論する",l:3},
+  {n:989,e:"awkward",j:"ぎこちない、気まずい、不器用な、扱いにくい",l:3},
+  {n:990,e:"gloomy",j:"暗い、陰気な、悲観的な",l:3},
+  {n:991,e:"dim",j:"(形) 薄暗い、ぼんやりした、(動) ～を暗くする、ぼやかす",l:3},
+  {n:992,e:"blurry",j:"ぼやけた、不鮮明な",l:3},
+  {n:993,e:"dizzy",j:"めまいがする、目が回る",l:3},
+  {n:994,e:"drowsy",j:"眠い、うとうとしている",l:3},
+  {n:995,e:"apathetic",j:"無関心な、無気力な",l:3},
+  {n:996,e:"conquer",j:"征服する、克服する、打ち勝つ",l:3},
+  {n:997,e:"dominate",j:"支配する、優位に立つ",l:3},
+  {n:998,e:"submit",j:"提出する、服従する、屈する、[submit to] ～に服従する",l:3},
+  {n:999,e:"subdue",j:"鎮圧する、制圧する、抑える",l:3},
+  {n:1000,e:"squeeze",j:"絞る、圧迫する、詰め込む",l:3},
+  {n:1001,e:"execute",j:"実行する、遂行する、処刑する",l:3},
+  {n:1002,e:"fragile",j:"壊れやすい、もろい、虚弱な",l:3},
+  {n:1003,e:"coarse",j:"粗い、粗野な、下品な",l:3},
+  {n:1004,e:"harsh",j:"厳しい、過酷な、不快な",l:3},
+  {n:1005,e:"rigid",j:"硬い、厳格な、融通のきかない",l:3},
+  {n:1006,e:"vulnerable",j:"脆弱な、傷つきやすい、攻撃されやすい、[vulnerable to] ～に対して脆弱である",l:3},
+  {n:1007,e:"intangible",j:"(形) 無形の、触れることのできない、実体のない、漠然とした (名) 無形資産",l:3},
+  {n:1008,e:"coincide",j:"(動) 同時に起こる、一致する、[coincide with] ～と一致する、～と同時に起こる",l:3},
+  {n:1009,e:"facilitate",j:"(動) 促進する、容易にする、手助けする",l:3},
+  {n:1010,e:"penetrate",j:"(動) 貫通する、浸透する、見抜く、理解する",l:3},
+  {n:1011,e:"throng",j:"(名) 群衆、人だかり (動) 群がる、押し寄せる",l:3},
+  {n:1012,e:"organism",j:"(名) 生物、有機体、組織体",l:3},
+  {n:1013,e:"heredity",j:"(名) 遺伝、遺伝的形質",l:3},
+  {n:1014,e:"mutation",j:"(名) 突然変異、変化",l:3},
+  {n:1015,e:"chromosome",j:"(名) 染色体",l:3},
+  {n:1016,e:"enzyme",j:"(名) 酵素",l:3},
+  {n:1017,e:"womb",j:"(名) 子宮",l:3},
+  {n:1018,e:"sperm",j:"(名) 精子、精液",l:3},
+  {n:1019,e:"myth",j:"(名) 神話、根拠のない話、社会通念",l:3},
+  {n:1020,e:"description",j:"(名) 記述、描写、説明、種類",l:3},
+  {n:1021,e:"anecdote",j:"(名) 逸話、秘話",l:3},
+  {n:1022,e:"boundary",j:"(名) 境界、限界、範囲",l:3},
+  {n:1023,e:"scope",j:"(名) 範囲、領域、機会、余地",l:3},
+  {n:1024,e:"sight",j:"(名) 視力、見ること、光景、名所 (動) 見つける",l:3},
+  {n:1025,e:"domain",j:"(名) 領域、分野、領地、ドメイン",l:3},
+  {n:1026,e:"realm",j:"(名) 領域、範囲、王国",l:3},
+  {n:1027,e:"distance",j:"(名) 距離、隔たり、遠方 (動) ～を遠ざける",l:3},
+  {n:1028,e:"dimension",j:"(名) 次元、寸法、側面、重要性",l:3},
+  {n:1029,e:"vicinity",j:"(名) 近所、付近、[in the vicinity of] ～の近くに",l:3},
+  {n:1030,e:"aesthetics",j:"(名) 美学、美的感覚",l:3},
+  {n:1031,e:"metaphysics",j:"(名) 形而上学",l:3},
+  {n:1032,e:"metaphor",j:"(名) 比喩、隠喩",l:3},
+  {n:1033,e:"multiplicity",j:"(名) 多様性、多数、多重度",l:3},
+  {n:1034,e:"ambiguity",j:"(名) 曖昧さ、両義性",l:3},
+  {n:1035,e:"ambivalence",j:"(名) 相反する感情、ためらい",l:3},
+  {n:1036,e:"shiver",j:"(動) 震える、身震いする (名) 震え、悪寒",l:3},
+  {n:1037,e:"yearn",j:"(動) 切望する、あこがれる、[yearn for] ～を切望する",l:3},
+  {n:1038,e:"linger",j:"(動) ぐずぐずする、長居する、残る",l:3},
+  {n:1039,e:"lick",j:"(動) なめる、打ち負かす (名) なめること",l:3},
+  {n:1040,e:"devour",j:"(動) むさぼり食う、がつがつ読む、夢中にさせる",l:3},
+  {n:1041,e:"tingle",j:"(動) ひりひりする、うずく、わくわくする (名) ひりひりする感じ",l:3},
+  {n:1042,e:"denial",j:"(名) 否定、否認、拒否",l:3},
+  {n:1043,e:"corruption",j:"(名) 腐敗、堕落、汚職、不正行為",l:3},
+  {n:1044,e:"injustice",j:"(名) 不正、不法、不公平",l:3},
+  {n:1045,e:"stigma",j:"(名) 汚名、烙印、不名誉",l:3},
+  {n:1046,e:"intrigue",j:"(動) 興味をそそる、陰謀を企てる (名) 陰謀、密通",l:3},
+  {n:1047,e:"conspiracy",j:"(名) 陰謀、共謀",l:3},
+  {n:1048,e:"rebel",j:"(名) 反逆者、反抗者 (動) 反逆する、反抗する [rebel against] ～に反逆する",l:3},
+  {n:1049,e:"defy",j:"(動) 反抗する、無視する、ものともしない",l:3},
+  {n:1050,e:"repel",j:"(動) 撃退する、追い払う、不快にさせる",l:3},
+  {n:1051,e:"revolt",j:"(動) 反乱を起こす、むかつく (名) 反乱、暴動、反感",l:3},
+  {n:1052,e:"contradict",j:"(動) 矛盾する、反論する、否定する",l:3},
+  {n:1053,e:"hypocrisy",j:"(名) 偽善、偽善的行為",l:3},
+  {n:1054,e:"fallacy",j:"(名) 誤った考え、誤謬、欺瞞",l:3},
+  {n:1055,e:"falsity",j:"(名) 虚偽、いつわり",l:3},
+  {n:1056,e:"fake",j:"(名) 偽物、偽造品 (形) 偽の (動) ～を偽造する、～のふりをする",l:3},
+  {n:1057,e:"delusion",j:"妄想、思い違い、迷い",l:3},
+  {n:1058,e:"malice",j:"悪意、敵意、恨み",l:3},
+  {n:1059,e:"withdraw",j:"(v) 撤退する、引き出す、退く、取り下げる (n) 撤退、引き出し",l:3},
+  {n:1060,e:"confront",j:"(v) 直面する、立ち向かう、対決する",l:3},
+  {n:1061,e:"condemn",j:"(v) 非難する、有罪と宣告する、運命づける",l:3},
+  {n:1062,e:"dismiss",j:"(v) 退ける、解雇する、却下する、解散させる",l:3},
+  {n:1063,e:"determine",j:"(v) 決定する、決心する、測定する、特定する",l:3},
+  {n:1064,e:"exhaust",j:"(v) 疲れ果てさせる、使い果たす (n) 排気、排気ガス",l:3},
+  {n:1065,e:"scarcity",j:"(n) 不足、欠乏、希少性",l:3},
+  {n:1066,e:"density",j:"(n) 密度、密集",l:3},
+  {n:1067,e:"velocity",j:"(n) 速度、速さ",l:3},
+  {n:1068,e:"intensity",j:"(n) 強度、激しさ、強さ",l:3},
+  {n:1069,e:"dozen",j:"(n) ダース、12個",l:3},
+  {n:1070,e:"axis",j:"(n) 軸、枢軸",l:3},
+  {n:1071,e:"vertical",j:"(adj) 垂直の、縦の (n) 垂直線",l:3},
+  {n:1072,e:"foster",j:"(v) 育てる、促進する、養育する (adj) 育ての",l:3},
+  {n:1073,e:"cherish",j:"(v) 大切にする、心に抱く",l:3},
+  {n:1074,e:"nurture",j:"(v) 育てる、養育する、はぐくむ (n) 養育、教育",l:3},
+  {n:1075,e:"nourish",j:"(v) 栄養を与える、育む、養う",l:3},
+  {n:1076,e:"ecosystem",j:"(n) 生態系",l:3},
+  {n:1077,e:"nutrition",j:"(n) 栄養、栄養摂取",l:3},
+  {n:1078,e:"prey",j:"(n) 獲物、餌食 (v) 捕食する [prey on] ～を捕食する",l:3},
+  {n:1079,e:"swarm",j:"(n) 群れ、大群 (v) 群がる、殺到する",l:3},
+  {n:1080,e:"colony",j:"(n) 植民地、群れ、集団、コロニー",l:3},
+  {n:1081,e:"habitat",j:"(n) 生息地、住環境",l:3},
+  {n:1082,e:"generate",j:"(v) 生み出す、発生させる、生成する",l:3},
+  {n:1083,e:"thrive",j:"(v) 繁栄する、成長する、成功する",l:3},
+  {n:1084,e:"flourish",j:"(v) 繁栄する、栄える、活躍する、(植物が)繁茂する",l:3},
+  {n:1085,e:"fertilize",j:"(v) 受精させる、肥料を与える、豊かにする",l:3},
+  {n:1086,e:"hatch",j:"(v) 孵化する、(計画などを)企てる (n) 孵化、昇降口",l:3},
+  {n:1087,e:"exalt",j:"(v) 称賛する、高める、昇進させる",l:3},
+  {n:1088,e:"pesticide",j:"(n) 殺虫剤、農薬",l:3},
+  {n:1089,e:"biomass",j:"(n) バイオマス、生物量",l:3},
+  {n:1090,e:"biosphere",j:"(n) 生物圏",l:3},
+  {n:1091,e:"photosynthesis",j:"(n) 光合成",l:3},
+  {n:1092,e:"acquisition",j:"(n) 獲得、習得、買収",l:3},
+  {n:1093,e:"competence",j:"(n) 能力、適性、力量",l:3},
+  {n:1094,e:"intelligence",j:"(n) 知能、情報、諜報",l:3},
+  {n:1095,e:"possession",j:"(n) 所有、所有物、占有",l:3},
+  {n:1096,e:"originality",j:"(n) 独創性、斬新さ",l:3},
+  {n:1097,e:"flexibility",j:"(n) 柔軟性、融通性",l:3},
+  {n:1098,e:"ingenuity",j:"(n) 創意工夫、独創性、巧妙さ",l:3},
+  {n:1099,e:"novelty",j:"(n) 新しさ、目新しいもの、斬新さ",l:3},
+  {n:1100,e:"sophisticated",j:"(adj) 洗練された、精巧な、教養のある、世慣れた",l:3},
+  {n:1101,e:"outstanding",j:"(adj) 傑出した、目立つ、未払いの",l:3},
+  {n:1102,e:"elaborate",j:"(adj) 精巧な、手の込んだ (v) 詳しく説明する [elaborate on] ～について詳述する",l:3},
+  {n:1103,e:"eloquent",j:"(adj) 雄弁な、説得力のある",l:3},
+  {n:1104,e:"prominent",j:"(adj) 著名な、目立つ、卓越した、突き出た",l:3},
+  {n:1105,e:"prestigious",j:"(adj) 名声のある、一流の、権威のある",l:3},
+  {n:1106,e:"glorious",j:"(adj) 輝かしい、栄光の、素晴らしい",l:3},
+  {n:1107,e:"aristocracy",j:"貴族、貴族社会、貴族階級、貴族政治",l:3},
+  {n:1108,e:"slavery",j:"奴隷制度、奴隷の身分、苦役",l:3},
+  {n:1109,e:"offspring",j:"子、子孫、(動植物の)子、成果、結果",l:3},
+  {n:1110,e:"descendant",j:"子孫、末裔",l:3},
+  {n:1111,e:"affluence",j:"富裕、豊かさ、豊富",l:3},
+  {n:1112,e:"democratic",j:"民主主義の、民主的な、平等な",l:3},
+  {n:1113,e:"hierarchical",j:"階層制の、階級性の、聖職者階級制の",l:3},
+  {n:1114,e:"feudal",j:"封建制の、封建的な",l:3},
+  {n:1115,e:"bureaucratic",j:"官僚的な、官僚主義の",l:3},
+  {n:1116,e:"authoritative",j:"権威のある、信頼できる、高圧的な",l:3},
+  {n:1117,e:"consequently",j:"その結果として、従って",l:3},
+  {n:1118,e:"conclusively",j:"決定的に、最終的に",l:3},
+  {n:1119,e:"objectively",j:"客観的に",l:3},
+  {n:1120,e:"infinitely",j:"無限に、非常に",l:3},
+  {n:1121,e:"preliminarily",j:"予備的に、前もって",l:3},
+  {n:1122,e:"haphazardly",j:"無計画に、でたらめに、偶然に",l:3},
+  {n:1123,e:"reckless",j:"無謀な、向こう見ずな、顧みない",l:3},
+  {n:1124,e:"mischievous",j:"いたずら好きな、わんぱくな、有害な",l:3},
+  {n:1125,e:"vicious",j:"悪意のある、意地の悪い、激しい、ひどい",l:3},
+  {n:1126,e:"suspicious",j:"疑い深い、怪しい、不審な",l:3},
+  {n:1127,e:"inexplicable",j:"説明のつかない、不可解な",l:3},
+  {n:1128,e:"paranoid",j:"偏執病の、被害妄想の",l:3},
+  {n:1129,e:"traumatic",j:"精神的外傷を引き起こす、ショッキングな",l:3},
+  {n:1130,e:"compelling",j:"説得力のある、人を惹きつける、やむにやまれない、強制的な",l:3},
+  {n:1131,e:"pressing",j:"緊急の、差し迫った、しつこい",l:3},
+  {n:1132,e:"depressing",j:"意気消沈させる、憂鬱な、不景気な",l:3},
+  {n:1133,e:"challenging",j:"やりがいのある、困難だが興味をそそる",l:3},
+  {n:1134,e:"frustrating",j:"いらいらさせる、もどかしい、欲求不満にさせる",l:3},
+  {n:1135,e:"urbanization",j:"都市化",l:3},
+  {n:1136,e:"enrollment",j:"入学、登録、在籍者数",l:3},
+  {n:1137,e:"entry",j:"入ること、入場、参加、記入、項目、[entry into] ～への参入",l:3},
+  {n:1138,e:"assembly",j:"集会、議会、組み立て",l:3},
+  {n:1139,e:"council",j:"評議会、協議会、議会",l:3},
+  {n:1140,e:"municipality",j:"地方自治体、市当局",l:3},
+  {n:1141,e:"province",j:"州、省、地方、分野",l:3},
+  {n:1142,e:"promising",j:"前途有望な、見込みのある",l:3},
+  {n:1143,e:"persuading",j:"説得力のある",l:3},
+  {n:1144,e:"trifling",j:"些細な、つまらない、わずかな",l:3},
+  {n:1145,e:"soaking",j:"ずぶ濡れの、浸すこと",l:3},
+  {n:1146,e:"illegal",j:"違法の、不法の",l:3},
+  {n:1147,e:"judicial",j:"司法の、裁判の",l:3},
+  {n:1148,e:"legislative",j:"立法の、立法府の",l:3},
+  {n:1149,e:"moral",j:"道徳的な、教訓的な、道徳、教訓",l:3},
+  {n:1150,e:"delinquent",j:"非行の、義務を怠る、税金を滞納している",l:3},
+  {n:1151,e:"obedient",j:"従順な、素直な",l:3},
+  {n:1152,e:"aging",j:"老化、高齢化、熟成",l:3},
+  {n:1153,e:"inborn",j:"生まれつきの、生来の",l:3},
+  {n:1154,e:"infant",j:"幼児、乳児、幼児の",l:3},
+  {n:1155,e:"adolescent",j:"思春期の、青年期の、若々しい、青年",l:3},
+  {n:1156,e:"medieval",j:"中世の、中世風の",l:3},
+  {n:1157,e:"antiquated",j:"時代遅れの、旧式の、古風な",l:3},
+  {n:1158,e:"sporadic",j:"散発的な、時々起こる",l:3},
+  {n:1159,e:"candid",j:"率直な、公平な、偏見のない、ありのままの",l:3},
+  {n:1160,e:"impartial",j:"公平な、偏りのない、えこひいきしない",l:3},
+  {n:1161,e:"well-appointed",j:"設備の整った、高級な",l:3},
+  {n:1162,e:"well-behaved",j:"行儀の良い、素行の良い",l:3},
+  {n:1163,e:"well-off",j:"裕福な、暮らし向きが良い",l:3},
+  {n:1164,e:"well-qualified",j:"十分な資格のある、適任の",l:3},
+  {n:1165,e:"reportedly",j:"報道によると、伝えられるところでは",l:3},
+  {n:1166,e:"allegedly",j:"申し立てによると、伝えられるところでは",l:3},
+  {n:1167,e:"paradoxically",j:"逆説的に、矛盾しているようだが",l:3},
+  {n:1168,e:"miraculously",j:"奇跡的に、驚くほど",l:3},
+  {n:1169,e:"outgrow",j:"～より大きくなる、～から脱却する、(悪癖などを)やめる",l:3},
+  {n:1170,e:"outnumber",j:"～より数で上回る、～より多い",l:3},
+  {n:1171,e:"outperform",j:"～より優れた成果を出す、～をしのぐ",l:3},
+  {n:1172,e:"outweigh",j:"～より重要である、～に勝る、～より重い",l:3},
+  {n:1173,e:"overcorrect",j:"過剰に修正する",l:3},
+  {n:1174,e:"overlap",j:"（動）重なる、重複する （名）重複、共通部分",l:3},
+  {n:1175,e:"overrule",j:"（動）却下する、覆す、支配する",l:3},
+  {n:1176,e:"overserve",j:"過剰に供給する、過剰にサービスする",l:3},
+  {n:1177,e:"overtaxed",j:"過度に負担をかけた、重税を課された",l:3},
+  {n:1178,e:"overloaded",j:"過積載の、過負荷の",l:3},
+  {n:1179,e:"overpriced",j:"値段が高すぎる、不当に高値の",l:3},
+  {n:1180,e:"overprotective",j:"過保護な",l:3},
+  {n:1181,e:"predetermined",j:"あらかじめ決められた、予定された",l:3},
+  {n:1182,e:"prejudiced",j:"偏見を持った、不公平な",l:3},
+  {n:1183,e:"prehistoric",j:"先史時代の、有史以前の",l:3},
+  {n:1184,e:"premature",j:"早すぎる、時期尚早の、早産の",l:3},
+  {n:1185,e:"preeminent",j:"卓越した、傑出した、抜群の",l:3},
+  {n:1186,e:"predominance",j:"優位、優勢、支配",l:3},
+  {n:1187,e:"prediction",j:"予測、予言、予報",l:3},
+  {n:1188,e:"predisposition",j:"素因、傾向、体質",l:3},
+  {n:1189,e:"prescription",j:"処方箋、規定、命令、時効",l:3},
+  {n:1190,e:"presentation",j:"発表、提示、贈呈、表現、上演",l:3},
+  {n:1191,e:"predecessor",j:"前任者、前のもの、先祖",l:3},
+  {n:1192,e:"preservationist",j:"（自然・環境・歴史的建造物などの）保護論者",l:3},
+  {n:1193,e:"unprovability",j:"証明不可能性",l:3},
+  {n:1194,e:"unlock",j:"解錠する、（秘密などを）明らかにする、開放する",l:3},
+  {n:1195,e:"unwrap",j:"包みを開ける、～の包装を解く",l:3},
+  {n:1196,e:"unload",j:"荷を降ろす、（精神的な荷を）降ろす、打ち明ける",l:3},
+  {n:1197,e:"uneconomical",j:"不経済な、非効率的な、無駄の多い",l:3},
+  {n:1198,e:"unmanageable",j:"手に負えない、管理できない、扱いにくい",l:3},
+  {n:1199,e:"undemanding",j:"要求の少ない、楽な、厳しくない",l:3},
+  {n:1200,e:"unrelated",j:"無関係の、血縁関係のない",l:3},
+  {n:1201,e:"unrestricted",j:"無制限の、制約のない",l:3},
+  {n:1202,e:"unwarranted",j:"不当な、根拠のない、保証されていない",l:3},
+  {n:1203,e:"uninhabited",j:"無人の、人の住んでいない",l:3},
+  {n:1204,e:"unwittingly",j:"知らずに、無意識に、うっかり",l:3},
+  {n:1205,e:"star-spangled",j:"星条旗の、星で飾られた",l:3},
+  {n:1206,e:"analyze",j:"分析する、分解する、検討する",l:3},
+  {n:1207,e:"available",j:"利用可能な、入手できる、手があいている、面会できる、(人が)役に立つ、(物が)有効な",l:3},
+  {n:1208,e:"voluntary",j:"自発的な、任意の、無償の、(教会の儀式などの前の)任意演奏",l:3},
+  {n:1338,e:"illuminate",j:"(動)～を照らす、～を解明する、～を啓発する (形)照らされた",l:4},
+  {n:1339,e:"radiant",j:"(形)輝く、晴れやかな、光を放つ、喜びにあふれた",l:4},
+  {n:1340,e:"glow",j:"(動)輝く、光る、赤らむ (名)輝き、幸福感",l:4},
+  {n:1341,e:"luminous",j:"(形)発光する、光る、明るい、明快な",l:4},
+  {n:1342,e:"glare",j:"(動)ぎらぎら光る、にらみつける (名)まぶしい光、にらみつけること",l:4},
+  {n:1343,e:"vainglorious",j:"(形)虚栄心の強い、うぬぼれた、自慢好きな",l:4},
+  {n:1344,e:"humble",j:"(形)謙虚な、質素な、粗末な (動)～を謙虚にさせる、～を打ち砕く",l:4},
+  {n:1345,e:"temperate",j:"(形)温和な、節度のある、穏やかな",l:4},
+  {n:1346,e:"vanity",j:"(名)虚栄心、うぬぼれ、空虚さ、無価値",l:4},
+  {n:1347,e:"fade",j:"(動)色あせる、衰える、消えていく",l:4},
+  {n:1348,e:"frail",j:"(形)もろい、虚弱な、はかない",l:4},
+  {n:1349,e:"exquisite",j:"(形)精巧な、この上なく美しい、洗練された",l:4},
+  {n:1350,e:"moan",j:"(動)うめく、嘆く (名)うめき声、嘆き",l:4},
+  {n:1351,e:"groan",j:"(動)うめく、うなる (名)うめき声、うなり声",l:4},
+  {n:1352,e:"mumble",j:"(動)もぐもぐ言う、つぶやく (名)つぶやき",l:4},
+  {n:1353,e:"pant",j:"(動)あえぐ、息を切らす、渇望する (名)あえぎ",l:4},
+  {n:1354,e:"smother",j:"(動)～を窒息させる、～を覆い尽くす、(感情などを)抑える",l:4},
+  {n:1355,e:"stutter",j:"(動)どもる、口ごもる (名)どもり",l:4},
+  {n:1356,e:"articulate",j:"(動)～をはっきり述べる、～を分節する (形)明瞭な、発音のはっきりした",l:4},
+  {n:1357,e:"meditate",j:"(動)瞑想する、熟考する、計画する [meditate on] ～を熟考する",l:4},
+  {n:1358,e:"contrive",j:"(動)～を考案する、～を企てる、～を何とかして作る",l:4},
+  {n:1359,e:"contemplate",j:"(動)～を熟考する、～をじっと見つめる、～を意図する",l:4},
+  {n:1360,e:"discreet",j:"(形)慎重な、思慮深い、控えめな",l:4},
+  {n:1361,e:"judicious",j:"(形)賢明な、思慮のある、分別のある",l:4},
+  {n:1362,e:"exasperate",j:"(動)～を激怒させる、～をいらだたせる",l:4},
+  {n:1363,e:"resent",j:"(動)～に憤慨する、～を恨む",l:4},
+  {n:1364,e:"reproach",j:"(動)～を非難する、～をとがめる (名)非難、叱責",l:4},
+  {n:1365,e:"irk",j:"(動)～をいらいらさせる、～をうんざりさせる",l:4},
+  {n:1366,e:"indignant",j:"(形)憤慨した、怒った",l:4},
+  {n:1367,e:"odious",j:"(形)忌まわしい、憎むべき、不快な",l:4},
+  {n:1368,e:"sullen",j:"(形)不機嫌な、むっつりした、陰気な",l:4},
+  {n:1369,e:"portion",j:"(名)部分、分け前、一人前 (動)～を分配する",l:4},
+  {n:1370,e:"reside",j:"(動)居住する、存在する [reside in] ～に存在する、～にある",l:4},
+  {n:1371,e:"inhabit",j:"(動)～に住む、～に生息する",l:4},
+  {n:1372,e:"migrate",j:"(動)移住する、(鳥などが)渡る",l:4},
+  {n:1373,e:"dwell",j:"(動)住む、居住する、くよくよ考える [dwell on] ～をくよくよ考える、～にこだわる",l:4},
+  {n:1374,e:"oppress",j:"(動)～を圧迫する、～を抑圧する、～を悩ませる",l:4},
+  {n:1375,e:"overwhelm",j:"(動)～を圧倒する、～を打ちのめす、～を水浸しにする",l:4},
+  {n:1376,e:"reign",j:"(動)統治する、君臨する (名)治世、統治",l:4},
+  {n:1377,e:"coerce",j:"(動)～に強要する、～を強制する",l:4},
+  {n:1378,e:"succumb",j:"(動)屈する、負ける、死ぬ [succumb to] ～に屈する",l:4},
+  {n:1379,e:"despot",j:"(名)専制君主、暴君",l:4},
+  {n:1380,e:"banish",j:"(動)～を追放する、～を払いのける",l:4},
+  {n:1381,e:"forsake",j:"(動)～を見捨てる、～を放棄する",l:4},
+  {n:1382,e:"eradicate",j:"(動)～を根絶する、～を撲滅する",l:4},
+  {n:1383,e:"renounce",j:"(動)～を放棄する、～を断念する、～と関係を絶つ",l:4},
+  {n:1384,e:"exterminate",j:"(動)～を絶滅させる、～を根絶する",l:4},
+  {n:1385,e:"supersede",j:"(動)～に取って代わる、～を時代遅れにする",l:4},
+  {n:1386,e:"distress",j:"(名)苦悩、苦痛、困窮 (動)～を苦悩させる",l:4},
+  {n:1387,e:"obsess",j:"(動)～に取りつく、～を悩ませる [be obsessed with] ～で頭がいっぱいである",l:4},
+  {n:1388,e:"molest",j:"(動) ～に性的な嫌がらせをする、～を悩ます、～を苦しめる",l:4},
+  {n:1389,e:"confound",j:"(動) ～を困惑させる、～を混乱させる、～を混同する",l:4},
+  {n:1390,e:"anguish",j:"(名) （精神的な）激しい苦痛、苦悩 (動) ひどく苦しむ",l:4},
+  {n:1391,e:"weary",j:"(形) 疲れた、うんざりした (動) ～を疲れさせる、～をうんざりさせる",l:4},
+  {n:1392,e:"dazzle",j:"(動) ～の目をくらませる、～を眩惑する、～を感嘆させる (名) まばゆい輝き",l:4},
+  {n:1393,e:"benumb",j:"(動) ～を麻痺させる、～のかじかませる、～の感覚をなくす",l:4},
+  {n:1394,e:"numb",j:"(形) 感覚のない、麻痺した、かじかんだ (動) ～を麻痺させる",l:4},
+  {n:1395,e:"avenge",j:"(動) ～の復讐をする、～の仇を討つ",l:4},
+  {n:1396,e:"delude",j:"(動) ～を欺く、～を惑わす",l:4},
+  {n:1397,e:"treacherous",j:"(形) 裏切りの、不誠実な、当てにならない、危険な",l:4},
+  {n:1398,e:"humid",j:"(形) 湿気の多い、蒸し暑い",l:4},
+  {n:1399,e:"damp",j:"(形) 湿った、じめじめした (名) 湿気 (動) ～を湿らせる、～の勢いをそぐ",l:4},
+  {n:1400,e:"evaporate",j:"(動) 蒸発する、消える、気化する",l:4},
+  {n:1401,e:"hearty",j:"(形) 心からの、誠実な、元気な、食欲旺盛な",l:4},
+  {n:1402,e:"hospitable",j:"(形) もてなしの良い、親切な、快適な",l:4},
+  {n:1403,e:"amiable",j:"(形) 愛想の良い、親しみやすい、友好的な",l:4},
+  {n:1404,e:"chuckle",j:"(動) くすくす笑う (名) くすくす笑い",l:4},
+  {n:1405,e:"rejoice",j:"(動) （非常に）喜ぶ、祝う",l:4},
+  {n:1406,e:"recess",j:"(名) 休憩、休み時間、休会、（壁などの）くぼみ",l:4},
+  {n:1407,e:"recede",j:"(動) 後退する、遠ざかる、弱まる",l:4},
+  {n:1408,e:"stem",j:"(名) 茎、幹 (動) ～を食い止める、～をせき止める、[stem from] ～に由来する",l:4},
+  {n:1409,e:"dissuade",j:"(動) ～に思いとどまらせる、～にやめるよう説得する [dissuade from]",l:4},
+  {n:1410,e:"affluent",j:"(形) 裕福な、豊富な",l:4},
+  {n:1411,e:"ample",j:"(形) 十分な、豊富な、広々とした",l:4},
+  {n:1412,e:"meager",j:"(形) 乏しい、わずかな、貧弱な、痩せた",l:4},
+  {n:1413,e:"undue",j:"(形) 過度の、不当な、支払期限の来ていない",l:4},
+  {n:1414,e:"superfluous",j:"(形) 余分な、過剰な、不必要な",l:4},
+  {n:1415,e:"abound",j:"(動) 豊富にある、たくさんいる [abound in/with]",l:4},
+  {n:1416,e:"clench",j:"(動) （歯）を食いしばる、（手）を握りしめる",l:4},
+  {n:1417,e:"laborious",j:"(形) 骨の折れる、困難な、勤勉な",l:4},
+  {n:1418,e:"perseverance",j:"(名) 忍耐力、粘り強さ、不屈の努力",l:4},
+  {n:1419,e:"ordeal",j:"(名) 厳しい試練、苦難、過酷な体験",l:4},
+  {n:1420,e:"drudgery",j:"(名) 退屈でつらい仕事、骨折り仕事",l:4},
+  {n:1421,e:"lure",j:"(名) 誘惑、魅力、おとり (動) ～を誘惑する、～をおびき寄せる",l:4},
+  {n:1422,e:"depress",j:"(動) ～を落ち込ませる、～を意気消沈させる、～を不景気にする、～を押し下げる",l:4},
+  {n:1423,e:"degrade",j:"(動) ～の品位を落とす、～を劣化させる、～を左遷する",l:4},
+  {n:1424,e:"debase",j:"(動) （品質・価値など）を低下させる、品位を落とす",l:4},
+  {n:1425,e:"deteriorate",j:"(動) 悪化する、劣化する",l:4},
+  {n:1426,e:"arbitrary",j:"(形) 任意の、恣意的な、独断的な",l:4},
+  {n:1427,e:"capricious",j:"(形) 気まぐれな、移り気な",l:4},
+  {n:1428,e:"whim",j:"(名) 気まぐれ、思いつき",l:4},
+  {n:1429,e:"conceive",j:"(動) ～を思いつく、～を想像する、～を心に抱く、妊娠する",l:4},
+  {n:1430,e:"surmise",j:"(動) 推測する、憶測する (名) 推測、憶測",l:4},
+  {n:1431,e:"reckon",j:"(動) ～を計算する、～と見なす、～と考える、[reckon on] ～を当てにする",l:4},
+  {n:1432,e:"shrewd",j:"(形) 抜け目のない、鋭い、賢い",l:4},
+  {n:1433,e:"pierce",j:"(動) ～を突き刺す、～を貫通する、～の穴をあける",l:4},
+  {n:1434,e:"illiterate",j:"(形) 読み書きのできない、無学な (名) 読み書きのできない人",l:4},
+  {n:1435,e:"intelligible",j:"(形) 理解できる、わかりやすい、明瞭な",l:4},
+  {n:1436,e:"manifest",j:"(形) 明白な、明らかな (動) ～を明らかにする、～を表明する (名) 積荷目録",l:4},
+  {n:1437,e:"plausible",j:"(形) もっともらしい、口先のうまい",l:4},
+  {n:1438,e:"endorse",j:"支持する、是認する、(手形・小切手などに)裏書きする、(商品を)推薦する",l:4},
+  {n:1439,e:"allege",j:"(証拠なしに)主張する、申し立てる",l:4},
+  {n:1440,e:"attest",j:"証明する、証言する、[attest to] ～を証明する",l:4},
+  {n:1441,e:"soar",j:"急上昇する、舞い上がる、(価格・数値などが)高騰する",l:4},
+  {n:1442,e:"ascend",j:"登る、上昇する、(王位などに)就く",l:4},
+  {n:1443,e:"mount",j:"(馬・自転車などに)乗る、登る、増大する、据え付ける",l:4},
+  {n:1444,e:"lofty",j:"高尚な、非常に高い、傲慢な",l:4},
+  {n:1445,e:"stature",j:"身長、名声、(知性・道徳などの)高さ",l:4},
+  {n:1446,e:"mess",j:"散らかっている状態、混乱、失敗、台無しにする",l:4},
+  {n:1447,e:"rot",j:"腐る、腐敗する、堕落する、腐敗",l:4},
+  {n:1448,e:"corrupt",j:"堕落させる、買収する、腐敗した、不正な",l:4},
+  {n:1449,e:"filthy",j:"不潔な、汚い、わいせつな",l:4},
+  {n:1450,e:"obsolete",j:"時代遅れの、廃れた、使われなくなった",l:4},
+  {n:1451,e:"rust",j:"さびる、さび、衰える",l:4},
+  {n:1452,e:"integrity",j:"誠実さ、高潔さ、完全性、統一性",l:4},
+  {n:1453,e:"utter",j:"(言葉を)発する、全くの、完全な",l:4},
+  {n:1454,e:"toll",j:"(鐘を)鳴らす、犠牲、損害、通行料、使用料",l:4},
+  {n:1455,e:"overhear",j:"ふと耳にする、立ち聞きする",l:4},
+  {n:1456,e:"shriek",j:"悲鳴を上げる、金切り声で叫ぶ、悲鳴、金切り声",l:4},
+  {n:1457,e:"audible",j:"聞こえる、聞き取れる",l:4},
+  {n:1458,e:"recur",j:"再発する、繰り返される、(記憶などが)よみがえる",l:4},
+  {n:1459,e:"revise",j:"修正する、改訂する、復習する",l:4},
+  {n:1460,e:"reconcile",j:"和解させる、調和させる、一致させる、[reconcile with] ～と和解する、[reconcile to] ～を甘んじて受け入れる",l:4},
+  {n:1461,e:"repay",j:"返済する、報いる、恩返しをする",l:4},
+  {n:1462,e:"repent",j:"後悔する、悔い改める",l:4},
+  {n:1463,e:"resume",j:"再開する、(元の場所・位置に)戻る、履歴書",l:4},
+  {n:1464,e:"reassure",j:"安心させる、元気づける",l:4},
+  {n:1465,e:"retrieve",j:"取り戻す、回収する、(情報を)検索する",l:4},
+  {n:1466,e:"attach",j:"取り付ける、添付する、愛着を抱かせる、[attach to] ～に愛着を持つ",l:4},
+  {n:1467,e:"adhere",j:"固守する、付着する、(信念・規則などを)堅持する、[adhere to] ～に固執する・～を遵守する",l:4},
+  {n:1468,e:"cohesion",j:"結束、結合、凝集性",l:4},
+  {n:1469,e:"retrospect",j:"回顧、回想、追憶",l:4},
+  {n:1470,e:"foretell",j:"予言する、予告する",l:4},
+  {n:1471,e:"prophecy",j:"予言、予言する能力",l:4},
+  {n:1472,e:"premise",j:"前提、(複数形で)建物、敷地",l:4},
+  {n:1473,e:"precede",j:"先行する、先立つ、～に優先する",l:4},
+  {n:1474,e:"preoccupy",j:"心を奪う、夢中にさせる、先取りする",l:4},
+  {n:1475,e:"prelude",j:"前奏曲、前触れ、序章",l:4},
+  {n:1476,e:"leak",j:"漏れる、漏らす、漏洩",l:4},
+  {n:1477,e:"drain",j:"排水する、(液体を)抜く、消耗させる、枯渇させる",l:4},
+  {n:1478,e:"emit",j:"(光・熱・音などを)放出する、発する",l:4},
+  {n:1479,e:"exert",j:"(力・影響などを)及ぼす、働かせる、発揮する、[exert oneself] 努力する",l:4},
+  {n:1480,e:"evade",j:"(巧みに)逃れる、回避する",l:4},
+  {n:1481,e:"avert",j:"(危険・打撃などを)避ける、(顔・目などを)そらす",l:4},
+  {n:1482,e:"astound",j:"仰天させる、びっくりさせる",l:4},
+  {n:1483,e:"dismay",j:"狼狽させる、がっかりさせる、狼狽、落胆",l:4},
+  {n:1484,e:"startle",j:"驚かす、びっくりさせる",l:4},
+  {n:1485,e:"doom",j:"運命づける、(悪い運命に)定める、破滅、悲運",l:4},
+  {n:1486,e:"peril",j:"危険、危機",l:4},
+  {n:1487,e:"apprehension",j:"不安、懸念、逮捕、理解",l:4},
+  {n:1488,e:"abrupt",j:"突然の、予期しない、ぶっきらぼうな、無愛想な、険しい",l:4},
+  {n:1489,e:"wither",j:"(植物が)しおれる、枯れる、(色・若さなどが)あせる、衰える",l:4},
+  {n:1490,e:"droop",j:"しおれる、垂れ下がる、うなだれる、元気がなくなる",l:4},
+  {n:1491,e:"assimilate",j:"同化する、吸収する、消化する、自分のものにする、[assimilate into/to] ～に同化する",l:4},
+  {n:1492,e:"animate",j:"～に生命を吹き込む、～を活気づける、活気のある、生命のある",l:4},
+  {n:1493,e:"suck",j:"吸う、しゃぶる、(知識などを)吸収する",l:4},
+  {n:1494,e:"destitute",j:"極貧の、貧窮した、～を欠いている、[destitute of] ～がない",l:4},
+  {n:1495,e:"sterile",j:"不毛の、実のならない、殺菌した、無菌の、創造性のない",l:4},
+  {n:1496,e:"vulgar",j:"下品な、俗悪な、無作法な、一般大衆の",l:4},
+  {n:1497,e:"void",j:"空虚な、何もない、(法的に)無効の、空虚、空間、無効にする",l:4},
+  {n:1498,e:"folly",j:"愚かさ、愚行、愚かな考え",l:4},
+  {n:1499,e:"blunder",j:"(不注意な)大失敗、へま、大失敗をする",l:4},
+  {n:1500,e:"lapse",j:"(ちょっとした)誤り、過失、時の経過、(権利などの)失効、(記憶などが)薄れる、(道徳的に)堕落する",l:4},
+  {n:1501,e:"spiteful",j:"意地悪な、悪意のある",l:4},
+  {n:1502,e:"naughty",j:"いたずらな、わんぱくな、行儀の悪い、わいせつな",l:4},
+  {n:1503,e:"imprudent",j:"軽率な、無分別な、賢明でない",l:4},
+  {n:1504,e:"haughty",j:"傲慢な、横柄な、尊大な",l:4},
+  {n:1505,e:"sly",j:"ずる賢い、狡猾な、陰険な、お茶目な",l:4},
+  {n:1506,e:"monotonous",j:"単調な、変化のない、退屈な",l:4},
+  {n:1507,e:"notable",j:"注目すべき、著名な、傑出した、名士",l:4},
+  {n:1508,e:"conspicuous",j:"目立つ、人目を引く、顕著な",l:4},
+  {n:1509,e:"intricate",j:"複雑な、入り組んだ、込み入った",l:4},
+  {n:1510,e:"manifold",j:"多種多様な、多様な、多くの部分からなる",l:4},
+  {n:1511,e:"mediocre",j:"平凡な、二流の、可もなく不可もない",l:4},
+  {n:1512,e:"stale",j:"新鮮でない、気の抜けた、陳腐な、ありふれた",l:4},
+  {n:1513,e:"inherent",j:"固有の、生来の、本来備わっている、[inherent in] ～に本来備わっている",l:4},
+  {n:1514,e:"infamous",j:"悪名高い、不名誉な、恥ずべき",l:4},
+  {n:1515,e:"ingenious",j:"独創的な、巧妙な、利口な、精巧な",l:4},
+  {n:1516,e:"incongruous",j:"不調和な、不釣り合いな、場違いな",l:4},
+  {n:1517,e:"indulge",j:"(欲望・興味などに)ふける、(人を)甘やかす、(気ままに)させる、[indulge in] ～にふける",l:4},
+  {n:1518,e:"intrude",j:"侵入する、押し入る、邪魔をする、[intrude on/upon] ～に立ち入る・～を邪魔する",l:4},
+  {n:1519,e:"thrust",j:"ぐいと押す、突き刺す、(責任などを)押し付ける、要点、主旨",l:4},
+  {n:1520,e:"bash",j:"～を強打する、～を激しく非難する",l:4},
+  {n:1521,e:"plunge",j:"(～に)突っ込む、飛び込む、(ある状態に)陥る、急落する、[plunge into] ～に飛び込む、～に突入する",l:4},
+  {n:1522,e:"brute",j:"けだもの、野獣、残忍な人、獣的な",l:4},
+  {n:1523,e:"brutal",j:"残忍な、野蛮な、粗暴な",l:4},
+  {n:1524,e:"dreadful",j:"恐ろしい、ひどい、実に不快な",l:4},
+  {n:1525,e:"formidable",j:"手ごわい、恐るべき、圧倒的な",l:4},
+  {n:1526,e:"aspire",j:"熱望する、志す、[aspire to] ～を熱望する",l:4},
+  {n:1527,e:"ardent",j:"熱烈な、熱心な、燃えるような",l:4},
+  {n:1528,e:"bent",j:"決心して、熱中して、傾向、好み、[bent on] ～に熱中している",l:4},
+  {n:1529,e:"strenuous",j:"精力的な、激しい、骨の折れる",l:4},
+  {n:1530,e:"solemn",j:"厳粛な、荘厳な、まじめな",l:4},
+  {n:1531,e:"stiff",j:"堅い、硬直した、(筋肉が)凝った、堅苦しい",l:4},
+  {n:1532,e:"stern",j:"厳格な、厳しい、いかめしい、船尾",l:4},
+  {n:1533,e:"grim",j:"厳しい、いかめしい、(状況などが)暗い、残酷な",l:4},
+  {n:1534,e:"solitude",j:"孤独、独居、人里離れた場所",l:4},
+  {n:1535,e:"dreary",j:"わびしい、陰鬱な、退屈な",l:4},
+  {n:1536,e:"desolate",j:"荒涼とした、寂しい、孤独な、～を荒廃させる",l:4},
+  {n:1537,e:"pathetic",j:"哀れな、痛ましい、感動的な、情けない",l:4},
+  {n:1538,e:"soothe",j:"(動)（人・感情を）なだめる、（痛み・苦しみを）和らげる、静める",l:4},
+  {n:1539,e:"abstain",j:"(動)（～を）控える、慎む、棄権する [abstain from]",l:4},
+  {n:1540,e:"console",j:"(動)（人を）慰める、元気づける (名) コンソール、操作卓",l:4},
+  {n:1541,e:"tranquil",j:"(形) 穏やかな、静かな、平穏な",l:4},
+  {n:1542,e:"legitimate",j:"(形) 合法的な、正当な、嫡出の (動) 合法化する、正当化する",l:4},
+  {n:1543,e:"plead",j:"(動) 嘆願する、弁護する、（～の）口実にする [plead with] ～に嘆願する [plead for] ～を求めて嘆願する",l:4},
+  {n:1544,e:"convict",j:"(動) ～に有罪を宣告する (名) 受刑者、囚人",l:4},
+  {n:1545,e:"summon",j:"(動) 召喚する、呼び出す、（勇気などを）奮い起こす",l:4},
+  {n:1546,e:"contend",j:"(動)（～と）争う、（～を）主張する [contend with] ～と争う・対処する [contend for] ～を求めて争う",l:4},
+  {n:1547,e:"delinquency",j:"(名)（特に若者の）非行、犯罪、（義務の）不履行、怠慢",l:4},
+  {n:1548,e:"verdict",j:"(名)（陪審員の）評決、（熟慮の末の）判断、意見",l:4},
+  {n:1549,e:"plaintiff",j:"(名)（民事訴訟の）原告",l:4},
+  {n:1550,e:"lunatic",j:"(名) 狂人、精神異常者 (形) 狂気の、非常識な",l:4},
+  {n:1551,e:"psychic",j:"(形) 超能力の、心霊の、精神的な (名) 超能力者、霊媒師",l:4},
+  {n:1552,e:"countenance",j:"(名) 顔つき、表情、冷静、沈着 (動) ～を許容する、～に賛成する",l:4},
+  {n:1553,e:"temperament",j:"(名) 気質、気性、性分",l:4},
+  {n:1554,e:"grant",j:"(動)（願いなどを）与える、認める、許可する (名) 補助金、助成金",l:4},
+  {n:1555,e:"comply",j:"(動)（要求・命令に）従う、応じる [comply with]",l:4},
+  {n:1556,e:"applause",j:"(名) 拍手喝采、賞賛",l:4},
+  {n:1557,e:"assent",j:"(名) 同意、賛成 (動) 同意する、賛成する [assent to]",l:4},
+  {n:1558,e:"stroll",j:"(動) 散歩する、ぶらつく (名) 散歩、ぶらぶら歩き",l:4},
+  {n:1559,e:"stumble",j:"(動) つまずく、よろめく、偶然出くわす [stumble on/across]",l:4},
+  {n:1560,e:"tread",j:"(動) 踏む、歩く、踏みつける (名) 足音、歩み",l:4},
+  {n:1561,e:"trail",j:"(動)（～の）後について行く、引きずる (名) 跡、小道、手がかり",l:4},
+  {n:1562,e:"assign",j:"(動) 割り当てる、任命する、指定する",l:4},
+  {n:1563,e:"impart",j:"(動)（知識・情報などを）伝える、与える",l:4},
+  {n:1564,e:"partake",j:"(動)（～に）参加する、（食事などを）共にする [partake in/of]",l:4},
+  {n:1565,e:"carve",j:"(動) 彫る、刻む、（肉などを）切り分ける",l:4},
+  {n:1566,e:"verse",j:"(名) 韻文、詩、聖書の一節",l:4},
+  {n:1567,e:"prose",j:"(名) 散文",l:4},
+  {n:1568,e:"rhyme",j:"(名) 韻、押韻 (動) 韻を踏む",l:4},
+  {n:1569,e:"grieve",j:"(動) 深く悲しむ、嘆き悲しむ",l:4},
+  {n:1570,e:"deplore",j:"(動) 嘆く、遺憾に思う、非難する",l:4},
+  {n:1571,e:"lament",j:"(動) 嘆き悲しむ、残念に思う (名) 悲嘆、哀歌",l:4},
+  {n:1572,e:"wretched",j:"(形) 惨めな、哀れな、不幸な、ひどい",l:4},
+  {n:1573,e:"ally",j:"(名) 同盟国、協力者 (動) 同盟する、提携する [ally with]",l:4},
+  {n:1574,e:"confederate",j:"(名) 同盟国、共犯者 (形) 同盟した (動) 同盟させる",l:4},
+  {n:1575,e:"comrade",j:"(名) 仲間、同志",l:4},
+  {n:1576,e:"faction",j:"(名) 派閥、党派、内紛",l:4},
+  {n:1577,e:"heap",j:"(名)（乱雑な）山、積み重ね (動) 積み上げる",l:4},
+  {n:1578,e:"juvenile",j:"(形) 青少年の、未熟な (名) 青少年",l:4},
+  {n:1579,e:"paternal",j:"(形) 父の、父方の、父親らしい",l:4},
+  {n:1580,e:"marital",j:"(形) 結婚の、夫婦の",l:4},
+  {n:1581,e:"posterity",j:"(名) 子孫、後世",l:4},
+  {n:1582,e:"parasite",j:"(名) 寄生生物、寄生虫、居候",l:4},
+  {n:1583,e:"entity",j:"(名) 実体、存在、組織体",l:4},
+  {n:1584,e:"entitle",j:"(動) 権利を与える、資格を与える、表題をつける [entitle to]",l:4},
+  {n:1585,e:"enhance",j:"(動)（価値・質・魅力を）高める、強化する",l:4},
+  {n:1586,e:"enclose",j:"(動) 囲む、同封する",l:4},
+  {n:1587,e:"assault",j:"(名) 暴行、急襲 (動) 暴行する、攻撃する",l:4},
+  {n:1588,e:"persecute",j:"迫害する、しつこく悩ます",l:4},
+  {n:1589,e:"beset",j:"取り囲む、悩ます、つきまとう",l:4},
+  {n:1590,e:"caution",j:"警告する、注意、用心、警告",l:4},
+  {n:1591,e:"arouse",j:"(感情・興味などを)引き起こす、刺激する、目覚めさせる",l:4},
+  {n:1592,e:"heed",j:"(忠告・警告などに)注意を払う、注意、留意",l:4},
+  {n:1593,e:"rouse",j:"目覚めさせる、奮起させる、(感情を)刺激する",l:4},
+  {n:1594,e:"fetch",j:"(行って)取ってくる、連れてくる、(ある値段で)売れる",l:4},
+  {n:1595,e:"imminent",j:"差し迫った、切迫した、一触即発の",l:4},
+  {n:1596,e:"layer",j:"層、地層、階層",l:4},
+  {n:1597,e:"eruption",j:"(火山などの)噴火、(感情などの)爆発、(病気などの)発生",l:4},
+  {n:1598,e:"petroleum",j:"石油",l:4},
+  {n:1599,e:"eclipse",j:"(天体の)食、日食、月食、(名声などの)失墜、影が薄れること",l:4},
+  {n:1600,e:"meteor",j:"流星、隕石",l:4},
+  {n:1601,e:"terrestrial",j:"地球の、陸上の、現世の",l:4},
+  {n:1602,e:"mortal",j:"死すべき運命の、致命的な、人間の",l:4},
+  {n:1603,e:"sensory",j:"感覚の、知覚の",l:4},
+  {n:1604,e:"immune",j:"免疫のある、(～を)免れた、影響されない、[immune to] ～に対して免疫がある、[immune from] ～を免れている",l:4},
+  {n:1605,e:"chronic",j:"慢性的な、長引く、常習的な",l:4},
+  {n:1606,e:"hygiene",j:"衛生、衛生学",l:4},
+  {n:1607,e:"weird",j:"奇妙な、不気味な、異様な",l:4},
+  {n:1608,e:"advent",j:"(重要な出来事・人物などの)出現、到来、キリストの降臨",l:4},
+  {n:1609,e:"converse",j:"会話する、談話する、逆の、反対の、[converse with] ～と会話する",l:4},
+  {n:1610,e:"haunt",j:"(幽霊などが)出没する、(考えなどが)つきまとう、よく行く場所",l:4},
+  {n:1611,e:"commute",j:"通勤する、通学する、減刑する",l:4},
+  {n:1612,e:"salute",j:"敬礼する、挨拶する、称賛する、敬礼、挨拶",l:4},
+  {n:1613,e:"disregard",j:"無視する、軽視する、無視、軽視",l:4},
+];
+
+/*** ---------------------------------------- ***/
+
+/* ---------- State ---------- */
+const STORAGE_KEY = "db5500_v1";
+const DEFAULT_STATE = {
+  totalMs: 0,                     // 累計学習時間 (ms)
+  byDay: {},                      // {"2026-05-10": ms}
+  history: [],                    // [{t,no,en,mode,ok}] 直近のみ保持
+  wrong: {},                      // {no: count} 間違いカウント (現在 unresolved)
+  studied: {},                    // {no: lastStudiedTs}
+  correct: 0,
+  incorrect: 0,
+  pref: {fcDir:"ej", fcLv:[1], spLv:[1], prLv:[1], prdir:"je"},
+};
+let S = loadState();
+let session = null; // current flashcard / spell session
+let sessionStart = Date.now();
+let timerInt = null;
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    const obj = JSON.parse(raw);
+    // Merge any missing keys
+    return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), obj, {
+      pref: Object.assign({}, DEFAULT_STATE.pref, obj.pref || {})
+    });
+  }catch(e){
+    console.error("loadState",e);
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+}
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }
+  catch(e){ console.error("saveState",e); }
+}
+
+/* ---------- Time tracking ---------- */
+let lastTick = Date.now();
+let isVisible = !document.hidden;
+
+function tick(){
+  const now = Date.now();
+  if(isVisible){
+    const delta = now - lastTick;
+    if(delta > 0 && delta < 60000){ // ignore long gaps (sleep)
+      S.totalMs += delta;
+      const dKey = todayKey();
+      S.byDay[dKey] = (S.byDay[dKey]||0) + delta;
+    }
+  }
+  lastTick = now;
+}
+function todayKey(){
+  const d=new Date();
+  const z=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+}
+function startTimer(){
+  if(timerInt) return;
+  lastTick = Date.now();
+  timerInt = setInterval(()=>{
+    tick();
+    updateTimerDisplay();
+    // periodic save every ~10s
+    if((Date.now()/1000|0) % 10 === 0) saveState();
+  }, 1000);
+}
+function fmtMs(ms){
+  const s = Math.floor(ms/1000);
+  const h = Math.floor(s/3600);
+  const m = Math.floor((s%3600)/60);
+  const ss = s%60;
+  const z=n=>String(n).padStart(2,"0");
+  return `${z(h)}:${z(m)}:${z(ss)}`;
+}
+function fmtMsShort(ms){
+  const s = Math.floor(ms/1000);
+  const h = Math.floor(s/3600);
+  const m = Math.floor((s%3600)/60);
+  if(h>0) return `${h}h${m}m`;
+  if(m>0) return `${m}m`;
+  return `${s}s`;
+}
+function updateTimerDisplay(){
+  document.getElementById("timerPill").textContent = fmtMs(S.totalMs);
+}
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    tick();
+    isVisible = false;
+    saveState();
+  } else {
+    isVisible = true;
+    lastTick = Date.now();
+  }
+});
+window.addEventListener("pagehide",()=>{tick();saveState();});
+window.addEventListener("beforeunload",()=>{tick();saveState();});
+
+/* ---------- Navigation ---------- */
+function go(name){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  const target = document.getElementById("screen-"+name);
+  if(target) target.classList.add("active");
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.classList.toggle("active", t.dataset.screen===name);
+  });
+  if(name==="home") refreshHome();
+  if(name==="stats") refreshStats();
+  if(name==="flash") loadFlashPrefs();
+  if(name==="spell") loadSpellPrefs();
+  if(name==="print") loadPrintPrefs();
+  window.scrollTo(0,0);
+}
+
+/* ---------- Chip helpers ---------- */
+function setChip(el, sel, prefKey){
+  const parent = el.parentElement;
+  parent.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+  el.classList.add("active");
+  // Some setChip targets are split across multiple chip rows for prdir
+  if(prefKey==="prdir"){
+    document.querySelectorAll('[data-dir]').forEach(c=>{
+      if(c.parentElement.parentElement.id==='screen-print') c.classList.remove("active");
+    });
+    el.classList.add("active");
+    S.pref.prdir = el.dataset.dir;
+  } else if(prefKey==="dir"){
+    S.pref.fcDir = el.dataset.dir;
+  }
+  saveState();
+}
+/* Level boundaries (computed from WORDS data) */
+const LV_BOUNDS = (function(){
+  const b = {};
+  for(let lv=1; lv<=4; lv++){
+    const ws = WORDS.filter(w=>w.l===lv).map(w=>w.n);
+    if(ws.length){ b[lv] = {min:Math.min(...ws), max:Math.max(...ws)}; }
+  }
+  return b;
+})();
+/* Compute combined min/max for a set of levels */
+function lvRange(levels){
+  if(!levels || levels.length===0) return null;
+  let mn = Infinity, mx = -Infinity;
+  levels.forEach(lv=>{
+    if(LV_BOUNDS[lv]){
+      if(LV_BOUNDS[lv].min < mn) mn = LV_BOUNDS[lv].min;
+      if(LV_BOUNDS[lv].max > mx) mx = LV_BOUNDS[lv].max;
+    }
+  });
+  return mn===Infinity ? null : {min:mn, max:mx};
+}
+/* Sync the from/to inputs of a screen with the selected levels */
+function syncRangeFromLevels(scope){
+  const lvs = collectLvs(scope);
+  const r = lvRange(lvs);
+  if(!r) return;
+  const ids = scope==="fc" ? ["fcFrom","fcTo"] :
+              scope==="sp" ? ["spFrom","spTo"] :
+              ["prFrom","prTo"];
+  const fromEl = document.getElementById(ids[0]);
+  const toEl   = document.getElementById(ids[1]);
+  if(fromEl) fromEl.value = r.min;
+  if(toEl)   toEl.value   = r.max;
+}
+
+function toggleLv(el, scope){
+  el.classList.toggle("active");
+  // Ensure at least one selected
+  const lvs = collectLvs(scope);
+  if(lvs.length===0){
+    el.classList.add("active");
+    return;
+  }
+  if(scope==="fc") S.pref.fcLv = lvs;
+  if(scope==="sp") S.pref.spLv = lvs;
+  if(scope==="pr") S.pref.prLv = lvs;
+  // Sync the number inputs with combined level range
+  syncRangeFromLevels(scope);
+  saveState();
+}
+function collectLvs(scope){
+  const cls = scope==="fc"?".fcLv":scope==="sp"?".spLv":".prLv";
+  return [...document.querySelectorAll(cls+".active")].map(c=>+c.dataset.lv);
+}
+function loadFlashPrefs(){
+  document.querySelectorAll(".fcLv").forEach(c=>c.classList.toggle("active", S.pref.fcLv.includes(+c.dataset.lv)));
+  document.querySelectorAll('#screen-flash .chip[data-dir]').forEach(c=>c.classList.toggle("active", c.dataset.dir===S.pref.fcDir));
+  // Pre-fill range inputs only when both fields are empty (don't overwrite manual edits)
+  prefillRange("fc");
+}
+function loadSpellPrefs(){
+  document.querySelectorAll(".spLv").forEach(c=>c.classList.toggle("active", S.pref.spLv.includes(+c.dataset.lv)));
+  prefillRange("sp");
+}
+function loadPrintPrefs(){
+  document.querySelectorAll(".prLv").forEach(c=>c.classList.toggle("active", S.pref.prLv.includes(+c.dataset.lv)));
+  document.querySelectorAll('#screen-print .chip[data-dir]').forEach(c=>c.classList.toggle("active", c.dataset.dir===S.pref.prdir));
+  prefillRange("pr");
+}
+/* On screen open, fill empty range inputs with the level range as a hint */
+function prefillRange(scope){
+  const ids = scope==="fc" ? ["fcFrom","fcTo"] :
+              scope==="sp" ? ["spFrom","spTo"] :
+              ["prFrom","prTo"];
+  const fromEl = document.getElementById(ids[0]);
+  const toEl   = document.getElementById(ids[1]);
+  if(!fromEl || !toEl) return;
+  if(fromEl.value === "" && toEl.value === ""){
+    syncRangeFromLevels(scope);
+  }
+}
+
+/* ---------- Word filtering ---------- */
+function filterWords(levels, fromNo, toNo){
+  let pool = WORDS.filter(w=>levels.includes(w.l));
+  if(fromNo!=null && !isNaN(fromNo)) pool = pool.filter(w=>w.n>=fromNo);
+  if(toNo!=null && !isNaN(toNo)) pool = pool.filter(w=>w.n<=toNo);
+  return pool;
+}
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function levelLabel(lv){return "L"+lv}
+
+/* ---------- Toast ---------- */
+let toastTO=null;
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  if(toastTO) clearTimeout(toastTO);
+  toastTO = setTimeout(()=>el.classList.remove("show"), 1800);
+}
+
+/* ---------- Flashcard ---------- */
+function startFlash(){
+  const lvs = S.pref.fcLv;
+  const from = parseInt(document.getElementById("fcFrom").value)||null;
+  const to = parseInt(document.getElementById("fcTo").value)||null;
+  let pool = filterWords(lvs, from, to);
+  if(pool.length===0){ toast("該当する単語がありません"); return; }
+  const shuf = document.getElementById("fcShuffle").checked;
+  const audio = document.getElementById("fcAudio").checked;
+  if(shuf) pool = shuffle(pool);
+  session = {
+    type:"flash",
+    queue: pool,
+    idx: 0,
+    dir: S.pref.fcDir, // ej or je
+    audio,
+    flipped: false,
+  };
+  go("fcplay");
+  document.getElementById("fcMode").textContent = session.dir==="ej"?"EN→JA":"JA→EN";
+  renderFlash();
+}
+function renderFlash(){
+  if(!session || session.type!=="flash") return;
+  if(session.idx >= session.queue.length){ finishFlash(); return; }
+  const w = session.queue[session.idx];
+  const card = document.getElementById("fcCard");
+  card.classList.remove("flipped");
+  session.flipped = false;
+  document.getElementById("fcPos").textContent = `${session.idx+1} / ${session.queue.length}`;
+  document.getElementById("fcBar").style.width = `${(session.idx/session.queue.length)*100}%`;
+  document.getElementById("fcNo").textContent = "No."+w.n;
+  document.getElementById("fcNo2").textContent = "No."+w.n;
+  document.getElementById("fcLvTag").textContent = levelLabel(w.l);
+  document.getElementById("fcLvTag2").textContent = levelLabel(w.l);
+  if(session.dir==="ej"){
+    document.getElementById("fcFront").textContent = w.e;
+    document.getElementById("fcFront").style.fontSize = "34px";
+    document.getElementById("fcBack").textContent = w.j;
+  } else {
+    document.getElementById("fcFront").textContent = w.j;
+    document.getElementById("fcFront").style.fontSize = "22px";
+    document.getElementById("fcBack").textContent = w.e;
+  }
+}
+function flipCard(){
+  if(!session || session.type!=="flash") return;
+  const card = document.getElementById("fcCard");
+  session.flipped = !session.flipped;
+  card.classList.toggle("flipped", session.flipped);
+  // Speak rules:
+  // - dir EJ: front shows English -> back shows Japanese. When flipped to back (JA shown), spec asks to play English audio.
+  // - dir JE: front shows Japanese -> back shows English. When flipped to back (EN shown), play English.
+  // Both cases: when JA is visible, play English. When flipped to EN-side, also useful to play.
+  // The spec specifically requires: 「フラッシュカードで和訳表示時に英単語の発音を再生する」.
+  if(session.audio && session.flipped){
+    const w = session.queue[session.idx];
+    // EJ: flipped means JA is now visible -> play English (yes, requirement)
+    // JE: flipped means EN is now visible -> play English too (natural)
+    speak(w.e);
+  }
+}
+function speakCurrent(){
+  if(!session || session.type!=="flash") return;
+  const w = session.queue[session.idx];
+  speak(w.e);
+}
+function speak(text){
+  try{
+    if(!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  }catch(e){console.warn("speak",e)}
+}
+function markFlash(ok){
+  if(!session || session.type!=="flash") return;
+  const w = session.queue[session.idx];
+  recordResult(w, "flash_"+session.dir, ok);
+  session.idx++;
+  if(session.idx >= session.queue.length){ finishFlash(); return; }
+  renderFlash();
+}
+function finishFlash(){
+  toast(`セッション終了 (${session.queue.length}語)`);
+  session = null;
+  saveState();
+  go("home");
+}
+function endFlash(){
+  if(session) session = null;
+  saveState();
+  go("home");
+}
+
+/* ---------- Spell test ---------- */
+function startSpell(){
+  const lvs = S.pref.spLv;
+  const from = parseInt(document.getElementById("spFrom").value)||null;
+  const to = parseInt(document.getElementById("spTo").value)||null;
+  const count = Math.max(1, parseInt(document.getElementById("spCount").value)||20);
+  let pool = filterWords(lvs, from, to);
+  if(pool.length===0){ toast("該当する単語がありません"); return; }
+  pool = shuffle(pool).slice(0, Math.min(count, pool.length));
+  session = {
+    type:"spell",
+    queue: pool,
+    idx: 0,
+    correct: 0,
+    answered: false,
+  };
+  go("spplay");
+  renderSpell();
+}
+function renderSpell(){
+  if(!session || session.type!=="spell") return;
+  if(session.idx >= session.queue.length){ finishSpell(); return; }
+  const w = session.queue[session.idx];
+  document.getElementById("spPos").textContent = `${session.idx+1} / ${session.queue.length}`;
+  document.getElementById("spBar").style.width = `${(session.idx/session.queue.length)*100}%`;
+  document.getElementById("spScore").textContent = `${session.correct} ✓`;
+  document.getElementById("spNo").textContent = `No.${w.n} · ${levelLabel(w.l)}`;
+  document.getElementById("spMeaning").textContent = w.j;
+  document.getElementById("spInput").value = "";
+  document.getElementById("spInput").disabled = false;
+  document.getElementById("spResultBox").innerHTML = "";
+  session.answered = false;
+  setTimeout(()=>document.getElementById("spInput").focus(), 100);
+}
+function spSubmit(){
+  if(!session || session.type!=="spell") return;
+  if(session.answered){ // act as "next"
+    session.idx++;
+    renderSpell();
+    return;
+  }
+  const w = session.queue[session.idx];
+  const ans = (document.getElementById("spInput").value||"").trim().toLowerCase();
+  const correct = w.e.trim().toLowerCase();
+  const ok = ans === correct;
+  if(ok) session.correct++;
+  recordResult(w, "spell", ok);
+  session.answered = true;
+  document.getElementById("spInput").disabled = true;
+  const box = document.getElementById("spResultBox");
+  box.innerHTML = ok
+    ? `<div class="spell-result ok">✓ 正解!<div class="ans">${escapeHtml(w.e)}</div></div>`
+    : `<div class="spell-result ng">✗ 不正解<div class="ans">${escapeHtml(w.e)}</div></div>`;
+  // Auto-advance shortly if correct, or wait for tap if wrong
+  if(ok){
+    setTimeout(()=>{ if(session && session.answered){ session.idx++; renderSpell(); } }, 900);
+  }
+}
+function spSkip(){
+  if(!session || session.type!=="spell") return;
+  const w = session.queue[session.idx];
+  recordResult(w, "spell", false);
+  session.idx++;
+  renderSpell();
+}
+function finishSpell(){
+  const total = session.queue.length;
+  const c = session.correct;
+  toast(`スペルテスト終了: ${c}/${total} 正解`);
+  session = null;
+  saveState();
+  go("stats");
+}
+function endSpell(){
+  if(session) session = null;
+  saveState();
+  go("home");
+}
+
+/* Allow Enter key on spell input */
+document.addEventListener("keydown",(e)=>{
+  if(e.key==="Enter" && document.getElementById("screen-spplay").classList.contains("active")){
+    e.preventDefault();
+    spSubmit();
+  }
+});
+
+/* ---------- Wrong word review ---------- */
+function getWrongWords(){
+  const ids = Object.keys(S.wrong).filter(k=>S.wrong[k]>0).map(k=>+k);
+  return WORDS.filter(w=>ids.includes(w.n));
+}
+function startWrongReview(){
+  const pool = getWrongWords();
+  if(pool.length===0){ toast("間違えた単語はありません"); return; }
+  session = {
+    type:"flash",
+    queue: shuffle(pool),
+    idx: 0,
+    dir: S.pref.fcDir,
+    audio: true,
+    flipped: false,
+    isReview: true,
+  };
+  go("fcplay");
+  document.getElementById("fcMode").textContent = "復習: "+(session.dir==="ej"?"EN→JA":"JA→EN");
+  renderFlash();
+}
+
+/* ---------- Recording ---------- */
+function recordResult(w, mode, ok){
+  if(ok){
+    S.correct++;
+    if(S.wrong[w.n]) delete S.wrong[w.n]; // resolved on correct
+  } else {
+    S.incorrect++;
+    S.wrong[w.n] = (S.wrong[w.n]||0)+1;
+  }
+  S.studied[w.n] = Date.now();
+  S.history.push({t:Date.now(),no:w.n,en:w.e,mode,ok});
+  if(S.history.length > 500) S.history = S.history.slice(-500);
+  saveState();
+}
+
+/* ---------- Home / Stats refresh ---------- */
+function refreshHome(){
+  const studied = Object.keys(S.studied).length;
+  const total = S.correct + S.incorrect;
+  const acc = total>0 ? Math.round(S.correct/total*100) : 0;
+  const wrong = Object.keys(S.wrong).filter(k=>S.wrong[k]>0).length;
+  document.getElementById("homeStudied").textContent = studied;
+  document.getElementById("homeAcc").textContent = acc+"%";
+  document.getElementById("homeWrong").textContent = wrong;
+  document.getElementById("homeTotal").textContent = fmtMsShort(S.totalMs);
+  document.getElementById("wrongCount").textContent = wrong;
+}
+function refreshStats(){
+  const studied = Object.keys(S.studied).length;
+  const total = S.correct + S.incorrect;
+  const acc = total>0 ? Math.round(S.correct/total*100) : 0;
+  const todayMs = S.byDay[todayKey()] || 0;
+  const streak = computeStreak();
+  const wrongTotal = Object.keys(S.wrong).filter(k=>S.wrong[k]>0).length;
+  const covered = Math.round(studied / WORDS.length * 100);
+  document.getElementById("stStudied").textContent = studied;
+  document.getElementById("stTotal").textContent = fmtMsShort(S.totalMs);
+  document.getElementById("stToday").textContent = fmtMsShort(todayMs);
+  document.getElementById("stStreak").textContent = streak;
+  document.getElementById("stCorrect").textContent = S.correct;
+  document.getElementById("stWrongTotal").textContent = S.incorrect;
+  document.getElementById("stAcc").textContent = acc+"%";
+  document.getElementById("stCovered").textContent = covered+"%";
+
+  // Wrong list
+  const box = document.getElementById("wrongListBox");
+  const wrong = getWrongWords();
+  if(wrong.length===0){
+    box.innerHTML = `<div class="empty"><div class="ic">✓</div><div>間違えた単語はありません</div></div>`;
+  } else {
+    box.innerHTML = wrong.slice(0,200).map(w=>{
+      const cnt = S.wrong[w.n]||0;
+      return `<div class="wrong-item">
+        <div>
+          <div class="w">${escapeHtml(w.e)} <span style="font-size:11px;color:#5a8ab8">No.${w.n} · L${w.l}</span></div>
+          <div class="m">${escapeHtml(w.j)}</div>
+        </div>
+        <div class="c">×${cnt}</div>
+      </div>`;
+    }).join("");
+  }
+}
+function computeStreak(){
+  let s = 0;
+  const d = new Date();
+  for(let i=0;i<3650;i++){
+    const z=n=>String(n).padStart(2,"0");
+    const k = `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+    if((S.byDay[k]||0) > 30000){ // 30s threshold
+      s++;
+      d.setDate(d.getDate()-1);
+    } else {
+      break;
+    }
+  }
+  return s;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ---------- Print test ---------- */
+function buildPrintHtml(opts){
+  const {title, words, dir} = opts;
+  const isJE = dir==="je"; // JA->EN: students write English
+  const head = isJE ? "意味" : "英単語";
+  const blank = isJE ? "（英語スペル）" : "（日本語の意味）";
+  const date = new Date();
+  const z=n=>String(n).padStart(2,"0");
+  const ymd = `${date.getFullYear()}/${z(date.getMonth()+1)}/${z(date.getDate())}`;
+
+  let qs = "";
+  let answers = "";
+  words.forEach((w,i)=>{
+    const num = i+1;
+    if(isJE){
+      qs += `<div class="print-q"><span class="num">${num}.</span><span class="meaning">${escapeHtml(w.j)}</span><span class="blank"></span></div>`;
+      answers += `<div>${num}. ${escapeHtml(w.e)}</div>`;
+    } else {
+      qs += `<div class="print-q"><span class="num">${num}.</span><span class="meaning">${escapeHtml(w.e)}</span><span class="blank"></span></div>`;
+      answers += `<div>${num}. ${escapeHtml(w.j)}</div>`;
+    }
+  });
+
+  return `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title>
+<style>
+@page{margin:18mm}
+body{font-family:"Yu Gothic","Hiragino Sans",sans-serif;color:#000;background:#fff;padding:0;margin:0;font-size:13px;line-height:1.6}
+h1{font-size:18px;margin:0 0 4px}
+.meta{font-size:11px;color:#555;margin-bottom:10px;display:flex;justify-content:space-between}
+.name-row{border:1px solid #000;padding:6px 10px;margin-bottom:14px;display:flex;gap:18px;font-size:12px}
+.name-row span{flex:1;border-bottom:1px solid #000;padding-bottom:2px}
+.print-q{display:flex;align-items:flex-end;gap:10px;margin-bottom:11px;padding:4px 0;border-bottom:1px dotted #aaa;page-break-inside:avoid}
+.print-q .num{font-weight:700;min-width:28px}
+.print-q .meaning{flex:1.3}
+.print-q .blank{flex:1;border-bottom:1px solid #000;min-height:22px}
+.print-answers{margin-top:24px;page-break-before:always}
+.print-answers h2{font-size:15px;margin-bottom:10px;border-bottom:2px solid #000;padding-bottom:4px}
+.print-answers div{padding:3px 0;font-size:12px}
+</style></head>
+<body>
+<h1>${escapeHtml(title)}</h1>
+<div class="meta"><span>出題: ${head} → ${blank}　全 ${words.length} 問</span><span>${ymd}</span></div>
+<div class="name-row"><span>名前:</span><span>クラス:</span><span>得点: 　 / ${words.length}</span></div>
+${qs}
+<div class="print-answers">
+<h2>解答</h2>
+${answers}
+</div>
+</body></html>`;
+}
+function getPrintConfig(){
+  const title = document.getElementById("prTitle").value || "DB5500 単語テスト";
+  const lvs = S.pref.prLv;
+  const from = parseInt(document.getElementById("prFrom").value)||null;
+  const to = parseInt(document.getElementById("prTo").value)||null;
+  const count = Math.max(1, parseInt(document.getElementById("prCount").value)||30);
+  const shuf = document.getElementById("prShuffle").checked;
+  const dir = S.pref.prdir;
+  let pool = filterWords(lvs, from, to);
+  if(pool.length===0) return null;
+  if(shuf) pool = shuffle(pool);
+  const words = pool.slice(0, Math.min(count, pool.length));
+  return {title, words, dir};
+}
+/* In-page iframe print preview (works on iOS Safari without popup blocker) */
+let _lastPrintCfg = null;
+let _lastPrintHtml = null;
+
+function generatePrint(){
+  const cfg = getPrintConfig();
+  if(!cfg){ toast("該当する単語がありません"); return; }
+  const html = buildPrintHtml(cfg);
+  _lastPrintCfg = cfg;
+  _lastPrintHtml = html;
+  const frame = document.getElementById("printFrame");
+  // Use srcdoc for reliable cross-origin-safe rendering on iOS
+  frame.srcdoc = html;
+  document.getElementById("printModal").classList.add("show");
+  document.body.style.overflow = "hidden";
+}
+function closePrintModal(){
+  document.getElementById("printModal").classList.remove("show");
+  document.body.style.overflow = "";
+  // Clear iframe to free memory
+  document.getElementById("printFrame").srcdoc = "";
+}
+function printIframe(){
+  const frame = document.getElementById("printFrame");
+  try{
+    frame.focus();
+    if(frame.contentWindow){
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    }
+  }catch(e){
+    console.warn("print failed",e);
+    toast("印刷ダイアログを開けません。保存してください。");
+  }
+}
+function downloadFromPreview(){
+  if(!_lastPrintCfg || !_lastPrintHtml){ toast("プレビューがありません"); return; }
+  saveHtmlFile(_lastPrintCfg.title, _lastPrintHtml);
+}
+function saveHtmlFile(title, html){
+  const blob = new Blob([html], {type:"text/html;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const ts = new Date().toISOString().slice(0,16).replace(/[:T]/g,"-");
+  a.href = url;
+  a.download = `${title.replace(/[\\/:*?"<>|]/g,"_")}_${ts}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  toast("HTMLファイルとして保存しました");
+}
+function downloadPrint(){
+  const cfg = getPrintConfig();
+  if(!cfg){ toast("該当する単語がありません"); return; }
+  const html = buildPrintHtml(cfg);
+  saveHtmlFile(cfg.title, html);
+}
+
+/* ---------- Data import / export ---------- */
+function exportData(){
+  const data = {version:1, exportedAt:new Date().toISOString(), state:S};
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const ts = new Date().toISOString().slice(0,16).replace(/[:T]/g,"-");
+  a.href = url;
+  a.download = `db5500_backup_${ts}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  toast("データを書き出しました");
+}
+function importData(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!data.state){ throw new Error("invalid"); }
+      if(!confirm("既存のデータを上書きします。よろしいですか？")) return;
+      S = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), data.state, {
+        pref: Object.assign({}, DEFAULT_STATE.pref, data.state.pref || {})
+      });
+      saveState();
+      refreshHome();refreshStats();updateTimerDisplay();
+      toast("データを読み込みました");
+    }catch(err){
+      toast("ファイルが不正です");
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = "";
+}
+function resetData(){
+  if(!confirm("すべての学習データを削除します。元に戻せません。よろしいですか？")) return;
+  if(!confirm("本当に削除しますか？")) return;
+  S = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  saveState();
+  refreshHome();refreshStats();updateTimerDisplay();
+  toast("データを削除しました");
+}
+
+/* ---------- Init ---------- */
+function init(){
+  // Restore prefs into UI
+  loadFlashPrefs();
+  loadSpellPrefs();
+  loadPrintPrefs();
+  updateTimerDisplay();
+  refreshHome();
+  startTimer();
+  // Pre-warm voices on iOS
+  if("speechSynthesis" in window){
+    try{ window.speechSynthesis.getVoices(); }catch(e){}
+  }
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
